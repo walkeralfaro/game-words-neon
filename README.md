@@ -32,3 +32,9 @@ docs/              GDD, arquitectura y notas por feature
 
 - [GDD](docs/GDD.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
+
+## Créditos
+
+- **Desarrollo:** [Walker Alfaro](https://www.walkeralfaro.com)
+- **Motor:** Phaser 4.3
+- **Última versión:** v0.1.0 — 2026-12-19
