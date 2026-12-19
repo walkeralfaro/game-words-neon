@@ -1,0 +1,40 @@
+import Phaser from 'phaser';
+import { BootScene } from './game/scenes/BootScene';
+import { SelectorScene } from './game/scenes/SelectorScene';
+import { GameScene } from './game/scenes/GameScene';
+import { VIEW_HEIGHT, VIEW_WIDTH } from './game/types';
+import './style.css';
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  width: VIEW_WIDTH,
+  height: VIEW_HEIGHT,
+  parent: 'app',
+  backgroundColor: '#150331',
+  pixelArt: true,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: VIEW_WIDTH,
+    height: VIEW_HEIGHT,
+  },
+  physics: {
+    default: 'arcade',
+    arcade: {
+      gravity: { x: 0, y: 0 },
+      debug: false,
+    },
+  },
+  input: {
+    gamepad: true,
+    activePointers: 3,
+  },
+  fps: {
+    target: 60,
+  },
+  scene: [BootScene, SelectorScene, GameScene],
+});
+
+if (import.meta.env.DEV) {
+  (window as unknown as { __game?: Phaser.Game }).__game = game;
+}
