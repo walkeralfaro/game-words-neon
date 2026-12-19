@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../types';
+import { CREDITS, CREDITS_FULL } from '../data/credits';
 import { PixelText } from './PixelFont';
 
 /**
@@ -91,6 +92,19 @@ export class RoomHud {
       padding: 2,
     }).setOrigin(0, 0);
 
+    const creditText = new PixelText(scene, VIEW_WIDTH - 24, 31, CREDITS_FULL, {
+      scale: 2,
+      color: 0xd6f6ff,
+    }).setOrigin(1, 0.5);
+    const creditBadge = scene.add
+      .rectangle(VIEW_WIDTH - 14, 14, creditText.pixelWidth + 20, 34, 0x0d0a24, 0.82)
+      .setOrigin(1, 0)
+      .setStrokeStyle(2, 0x00e5ff, 0.45)
+      .setInteractive({ useHandCursor: true });
+    creditBadge.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
+      window.open(CREDITS.siteUrl, '_blank', 'noopener,noreferrer');
+    });
+
     this.messageText = new PixelText(scene, VIEW_WIDTH / 2, 174, '', {
       scale: 3,
       color: 0xfff3c4,
@@ -140,6 +154,8 @@ export class RoomHud {
       this.soundBadge,
       this.soundText,
       this.infoText,
+      creditBadge,
+      creditText,
     ]);
     // Message stays on the scene display list (not the fixed container) so
     // its world-less screen coordinates are always readable.

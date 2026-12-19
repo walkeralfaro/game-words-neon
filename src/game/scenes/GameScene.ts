@@ -16,6 +16,7 @@ import { CannonJumpAimIndicator } from '../systems/CannonJumpAimIndicator';
 import type { BuiltLevel, CheckpointRuntime, LetterRuntime } from '../systems/LevelBuilder';
 import type { SfxKey } from '../systems/SynthAudio';
 import { PixelText } from '../systems/PixelFont';
+import { CREDITS_FULL } from '../data/credits';
 import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH, feetToPixel } from '../types';
 import type { LevelData, WordData } from '../types';
 
@@ -857,7 +858,12 @@ export class GameScene extends Phaser.Scene {
       align: 'center',
       outline: 0x050014,
     }).setOrigin(0.5).setDepth(1201);
-    container.add([bg, titleText, subtitleText]);
+    const creditText = new PixelText(this, VIEW_WIDTH / 2, VIEW_HEIGHT - 34, CREDITS_FULL, {
+      scale: 2,
+      color: 0xd6f6ff,
+      align: 'center',
+    }).setOrigin(0.5).setDepth(1201).setAlpha(0.85);
+    container.add([bg, titleText, subtitleText, creditText]);
     container.setVisible(false);
     return container;
   }
