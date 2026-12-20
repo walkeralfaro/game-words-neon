@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../types';
-import { CREDITS, CREDITS_FULL } from '../data/credits';
+import { CREDITS, CREDITS_BADGE } from '../data/credits';
 import { PixelText } from './PixelFont';
 
 /**
@@ -92,7 +92,7 @@ export class RoomHud {
       padding: 2,
     }).setOrigin(0, 0);
 
-    const creditText = new PixelText(scene, VIEW_WIDTH - 24, 31, CREDITS_FULL, {
+    const creditText = new PixelText(scene, VIEW_WIDTH - 24, 31, CREDITS_BADGE, {
       scale: 2,
       color: 0xd6f6ff,
     }).setOrigin(1, 0.5);

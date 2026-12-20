@@ -10,4 +10,6 @@ export const CREDITS = {
 
 export const CREDITS_LINE = `${CREDITS.author} · ${CREDITS.siteLabel} · ${CREDITS.version}`;
 
+export const CREDITS_BADGE = `${CREDITS.author} · ${CREDITS.version}`;
+
 export const CREDITS_FULL = `${CREDITS_LINE} · ${CREDITS.engine} · ${CREDITS.releaseDate}`;

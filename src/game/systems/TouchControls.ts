@@ -15,8 +15,6 @@ export class TouchControls {
   private readonly holders = new Map<number, keyof TouchState>();
   private readonly container: Phaser.GameObjects.Container;
   private jumpLabel: PixelText | null = null;
-  private downButton: Phaser.GameObjects.Arc | null = null;
-  private downButtonLabel: PixelText | null = null;
   private defaultActionLabel = 'SALTO';
   private contextualActionLabel: string | null = null;
 
@@ -40,9 +38,6 @@ export class TouchControls {
       }).setOrigin(0.5);
       if (action === 'jump') {
         this.jumpLabel = text;
-      } else if (action === 'down') {
-        this.downButton = circle;
-        this.downButtonLabel = text;
       }
       circle.setInteractive({ useHandCursor: true });
       circle.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
@@ -62,10 +57,9 @@ export class TouchControls {
       this.container.add([circle, text]);
     };
 
-    makeButton(74, VIEW_HEIGHT - 76, 42, 0x1b2340, '◀', 'left');
-    makeButton(178, VIEW_HEIGHT - 76, 42, 0x1b2340, '▶', 'right');
-    makeButton(126, VIEW_HEIGHT - 178, 32, 0x1b2340, '▼', 'down');
-    makeButton(VIEW_WIDTH - 78, VIEW_HEIGHT - 76, 46, 0x007c99, 'SALTO', 'jump', 2);
+    makeButton(86, VIEW_HEIGHT - 80, 50, 0x1b2340, '◀', 'left');
+    makeButton(210, VIEW_HEIGHT - 80, 50, 0x1b2340, '▶', 'right');
+    makeButton(VIEW_WIDTH - 86, VIEW_HEIGHT - 80, 56, 0x007c99, 'SALTO', 'jump', 2);
 
     if (onPause) {
       const pauseBg = scene.add.rectangle(VIEW_WIDTH - 14, 62, 52, 38, 0x0d0a24, 0.86)
@@ -118,9 +112,9 @@ export class TouchControls {
     this.refreshActionLabel();
   }
 
-  setDownButtonVisible(visible: boolean): void {
-    this.downButton?.setVisible(visible);
-    this.downButtonLabel?.setVisible(visible);
+  setDownButtonVisible(_visible: boolean): void {
+    // El botón de abajo se eliminó (no se usa); se mantiene el método como
+    // no-op para no romper las llamadas de las escenas.
   }
 
   private refreshActionLabel(): void {
