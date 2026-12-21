@@ -12,7 +12,7 @@ Zonas seguras que fijan el punto de reaparición tras morir (D-001, D-014). En l
    - **Inactivo:** paleta gris-azulada apagada (piedra, pizarra y acero), sin cian, oro, magenta vivo ni blanco; el núcleo del farol está oscuro.
    - **Activo:** acero claro, remates cian, farol de diamante con núcleo dorado/crema, estandarte cian con emblema claro, acentos magenta y destellos; dos frames alternan el ondeo del estandarte, el parpadeo del farol y la posición de los destellos.
 5. **Reaparición.** Morir por púas, caída al vacío o foso respawnea en el último checkpoint activado (o en el spawn del nivel si aún no hay ninguno), con velocidad cero, sin perder letras. El estado activo y las letras se conservan durante el intento; `R` o volver a entrar reinician el nivel.
-6. **Solo en zonas seguras.** El diseño de niveles coloca los checkpoints lejos de peligros (en CAT: columnas 37, 83 y 98, según D-014); el tótem activo puede quedar junto al punto de reaparición sin volver a dispararse.
+6. **Solo en zonas seguras y hitos separados.** El diseño de niveles coloca los checkpoints lejos de peligros (holgura ≥3 tiles respecto a pinchos de suelo) y como hitos separados al menos 12 tiles entre sí en los niveles 1–6 (CAT: columna 33 sobre la zona segura, D-034); el tótem activo puede quedar junto al punto de reaparición sin volver a dispararse.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |

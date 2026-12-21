@@ -86,6 +86,17 @@ try {
     );
     assert.ok(level.door.col < level.worldWidthTiles, `${level.id} door is inside the world`);
 
+    for (const platform of level.platforms) {
+      assert.ok(
+        platform.x >= 0 && platform.x + platform.w <= level.worldWidthTiles,
+        `${level.id} platform at col ${platform.x} stays inside the world horizontally`,
+      );
+      assert.ok(
+        platform.y >= 0 && platform.y + platform.h <= level.worldHeightTiles,
+        `${level.id} platform at row ${platform.y} stays inside the world vertically`,
+      );
+    }
+
     for (const letter of level.letters) {
       assert.ok(
         letter.col >= 0 && letter.col < level.worldWidthTiles,
@@ -185,22 +196,79 @@ try {
     }
   }
 
-  const verticalWorld1 = ['m1-dog', 'm1-sun', 'm1-moon', 'm1-apple'];
-  for (const id of verticalWorld1) {
+  const redesignedIds = ['m1-cat', 'm1-dog', 'm1-sun', 'm1-moon', 'm1-apple', 'm2-house'];
+  const isWall = (level, platform) =>
+    isSolid(platform) && platform.y + platform.h < level.worldHeightTiles;
+  for (const id of redesignedIds) {
     const level = LEVELS.find((candidate) => candidate.id === id);
     assert.ok(level, `${id} exists`);
+
+    // First six levels: every wall is one tile wide and ends exactly on a
+    // supporting surface; no wall penetrates a floor or another platform.
+    const walls = level.platforms.filter((platform) => isWall(level, platform));
+    for (const wallPlatform of walls) {
+      assert.equal(
+        wallPlatform.w,
+        1,
+        `${id} wall at col ${wallPlatform.x} uses the shared one-tile width`,
+      );
+      assert.ok(wallPlatform.h >= 2, `${id} wall at col ${wallPlatform.x} is a real wall`);
+      const feetRow = wallPlatform.y + wallPlatform.h;
+      assert.ok(
+        level.platforms.some(
+          (support) =>
+            isStandable(support) &&
+            support.y === feetRow &&
+            wallPlatform.x >= support.x &&
+            wallPlatform.x + wallPlatform.w <= support.x + support.w,
+        ),
+        `${id} wall at col ${wallPlatform.x} rests on a supporting surface at row ${feetRow}`,
+      );
+    }
+    for (let i = 0; i < level.platforms.length; i++) {
+      const a = level.platforms[i];
+      for (let j = i + 1; j < level.platforms.length; j++) {
+        const b = level.platforms[j];
+        const overlap =
+          a.x < b.x + b.w &&
+          a.x + a.w > b.x &&
+          a.y < b.y + b.h &&
+          a.y + a.h > b.y;
+        assert.ok(
+          !overlap,
+          `${id} platforms (${a.x},${a.y},${a.w},${a.h}) and (${b.x},${b.y},${b.w},${b.h}) do not overlap`,
+        );
+      }
+    }
+
+    // Checkpoints are sparse milestones, well separated and clear of hazards.
     assert.ok(
-      level.platforms.some((platform) => platform.y <= 11),
-      `${id} has a high vertical section`,
+      level.checkpoints.length >= 1 && level.checkpoints.length <= 3,
+      `${id} uses one to three milestone checkpoints`,
     );
-    assert.ok(
-      level.letters.some((letter) => letter.row <= 10),
-      `${id} places a letter in the vertical section`,
-    );
-    assert.ok(
-      level.checkpoints.some((checkpoint) => checkpoint.feetRow < 19),
-      `${id} rewards the vertical route with a high checkpoint`,
-    );
+    const orderedCheckpoints = [...level.checkpoints].sort((a, b) => a.col - b.col);
+    for (let index = 1; index < orderedCheckpoints.length; index++) {
+      assert.ok(
+        orderedCheckpoints[index].col - orderedCheckpoints[index - 1].col >= 12,
+        `${id} checkpoints are separated by at least 12 tiles`,
+      );
+    }
+    for (const checkpoint of level.checkpoints) {
+      const cpX = (checkpoint.col + 0.5) * TILE_SIZE;
+      for (const hazard of level.hazards) {
+        if (hazard.kind !== 'spikes') {
+          continue;
+        }
+        const left = hazard.col * TILE_SIZE;
+        const right = (hazard.col + hazard.wTiles) * TILE_SIZE;
+        const distance = cpX < left ? left - cpX : cpX > right ? cpX - right : 0;
+        assert.ok(
+          distance >= 3 * TILE_SIZE,
+          `${id} checkpoint ${checkpoint.col},${checkpoint.feetRow} keeps 3 tiles from spikes at ${hazard.col},${hazard.feetRow}`,
+        );
+      }
+    }
+
     for (const sign of level.signs) {
       assert.ok(
         standsOn(level, sign.col, sign.feetRow),
@@ -212,42 +280,38 @@ try {
       );
     }
   }
-  const apple = LEVELS.find((level) => level.id === 'm1-apple');
-  assert.ok(
-    apple.platforms.filter(
-      (platform) => isSolid(platform) && platform.h >= 3 && platform.w <= 2,
-    ).length >= 4,
-    'APPLE has two tall wall shafts',
-  );
 
-  // First levels: teach double jump over safe ground before asking for it over
-  // a pit, and checkpoints after each challenge so a miss retries one jump.
+  // CAT / DOG follow blueprint 1: safe double-jump practice on CAT, basic
+  // 2- and 3-tile spike pits, variable-jump and totem teaching on DOG.
   const cat = LEVELS.find((level) => level.id === 'm1-cat');
-  const catPractice = cat.letters.find((candidate) => candidate.col < 40 && candidate.row <= 12);
-  assert.ok(catPractice, 'CAT places the first letter high enough to require a double jump');
+  const catPractice = cat.letters.find((candidate) => candidate.col === 14 && candidate.row === 12);
+  assert.ok(catPractice, 'CAT places the C high enough to require a double jump');
   assert.ok(
-    standsOn(cat, catPractice.col, 19) && !cat.hazards.some((hazard) => hazard.kind === 'spikes' && catPractice.col >= hazard.col && catPractice.col < hazard.col + hazard.wTiles),
+    standsOn(cat, catPractice.col, 19) &&
+      !cat.hazards.some(
+        (hazard) =>
+          hazard.kind === 'spikes' &&
+          hazard.feetRow === 19 &&
+          catPractice.col >= hazard.col &&
+          catPractice.col < hazard.col + hazard.wTiles,
+      ),
     'CAT double-jump practice sits over safe ground',
   );
   assert.ok(
-    cat.checkpoints.some((checkpoint) => checkpoint.col >= 60 && checkpoint.col <= 66),
-    'CAT checkpoints right before the 7-tile double-jump gap',
+    cat.signs.some((signEntry) => /doble salto/i.test(signEntry.text) && signEntry.col < catPractice.col),
+    'CAT teaches double jump before the practice letter',
+  );
+  assert.ok(cat.checkpoints.length <= 2, 'CAT keeps checkpoints sparse');
+  assert.deepEqual(
+    cat.hazards
+      .filter((hazard) => hazard.kind === 'spikes' && hazard.feetRow === 21)
+      .map((hazard) => hazard.wTiles),
+    [2, 3],
+    'CAT has basic 2- and 3-tile spike pits',
   );
   assert.ok(
-    cat.checkpoints.some((checkpoint) => checkpoint.col >= 74 && checkpoint.col <= 90),
-    'CAT checkpoints after landing from the 7-tile gap',
-  );
-
-  const sun = LEVELS.find((level) => level.id === 'm1-sun');
-  const sunPractice = sun.letters.find((candidate) => candidate.col < 14 && candidate.row <= 12);
-  assert.ok(sunPractice, 'SUN teaches double jump with a letter over the safe starting ground');
-  assert.ok(
-    standsOn(sun, sunPractice.col, 19) && sunPractice.col < 14,
-    'SUN double-jump practice sits over the starting ground',
-  );
-  assert.ok(
-    sun.checkpoints.some((checkpoint) => checkpoint.feetRow === 13),
-    'SUN saves progress on the middle tower platform',
+    !cat.platforms.some((platform) => isWall(cat, platform)),
+    'CAT introduces jumps without walls',
   );
 
   const dog = LEVELS.find((level) => level.id === 'm1-dog');
@@ -260,6 +324,67 @@ try {
   assert.ok(
     dog.signs.some((signEntry) => /tótem|totem/i.test(signEntry.text) && signEntry.col < dogFirstCheckpoint),
     'DOG introduces the checkpoint totem before the first checkpoint',
+  );
+  assert.ok(
+    !dog.platforms.some((platform) => isWall(dog, platform)),
+    'DOG stays a basic-jump level before the wall-jump blueprint',
+  );
+
+  // SUN / MOON follow blueprint 2: a wall-jump chimney leads to a high
+  // checkpoint/route and a descent; MOON replaces ground gaps with a moving
+  // bridge over a spike crater.
+  const sun = LEVELS.find((level) => level.id === 'm1-sun');
+  const sunPractice = sun.letters.find((candidate) => candidate.col === 8 && candidate.row === 12);
+  assert.ok(sunPractice, 'SUN teaches double jump with a letter over the safe starting ground');
+  assert.ok(
+    standsOn(sun, sunPractice.col, 19) && sunPractice.col < 14,
+    'SUN double-jump practice sits over the starting ground',
+  );
+  assert.ok(
+    sun.signs.some((signEntry) => /doble salto/i.test(signEntry.text) && signEntry.col < sunPractice.col),
+    'SUN teaches double jump before the practice letter',
+  );
+  assert.ok(
+    sun.checkpoints.some((checkpoint) => checkpoint.feetRow < 19),
+    'SUN rewards the chimney with a high checkpoint',
+  );
+  assert.ok(
+    sun.platforms.filter((platform) => isWall(sun, platform)).length >= 3,
+    'SUN uses one-tile wall chimneys and a final wall',
+  );
+
+  const moon = LEVELS.find((level) => level.id === 'm1-moon');
+  assert.ok(
+    moon.platforms.some((platform) => platform.kind === 'moving'),
+    'MOON crosses its spike crater with a moving platform',
+  );
+  assert.ok(
+    moon.platforms.filter((platform) => isWall(moon, platform)).length >= 2,
+    'MOON includes a one-tile wall-jump chimney',
+  );
+  assert.ok(moon.checkpoints.length <= 2, 'MOON keeps checkpoints as bookends of its challenges');
+
+  // APPLE / HOUSE follow blueprint 3: wall-kick pillar, timing platforms and
+  // final wall-kick to the elevated goal; HOUSE is the longer finale.
+  const apple = LEVELS.find((level) => level.id === 'm1-apple');
+  const house = LEVELS.find((level) => level.id === 'm2-house');
+  for (const level of [apple, house]) {
+    assert.ok(
+      level.platforms.filter((platform) => isWall(level, platform)).length >= 2,
+      `${level.id} has a wall-kick pillar and a final wall`,
+    );
+    assert.ok(
+      level.platforms.some((platform) => platform.kind === 'moving'),
+      `${level.id} includes a moving timing platform`,
+    );
+    assert.ok(
+      level.hazards.some((hazard) => hazard.kind === 'wallSpikes'),
+      `${level.id} mounts wall hazards on its final wall`,
+    );
+  }
+  assert.ok(
+    house.worldWidthTiles > apple.worldWidthTiles,
+    'HOUSE is the longer version of the momentum blueprint',
   );
 
   const robot = CHARACTERS.find((character) => character.id === 'robot');

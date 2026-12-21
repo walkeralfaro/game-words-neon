@@ -6,9 +6,22 @@ const W2 = getWorld('world2').theme;
 const W3 = getWorld('world3').theme;
 
 const GROUND_ROW = 19;
+const WORLD_BOTTOM_ROW = 28;
+const PIT_FLOOR_ROW = 21;
+/** All walls share one tile so wall-jumps and silhouettes read consistently. */
+const WALL_WIDTH = 1;
 const ground = (x: number, w: number): PlatformData => ({ x, y: GROUND_ROW, w, h: 9 });
 const oneway = (x: number, y: number, w: number): PlatformData => ({ x, y, w, h: 1, kind: 'oneway' });
 const solid = (x: number, y: number, w: number, h: number): PlatformData => ({ x, y, w, h });
+/** Raised terrain is anchored to the bottom of the world, never floating. */
+const terrain = (x: number, topRow: number, w: number): PlatformData =>
+  solid(x, topRow, w, WORLD_BOTTOM_ROW - topRow);
+/** A one-tile wall whose base rests exactly on the surface at `feetRow`. */
+const wall = (col: number, topRow: number, feetRow: number = GROUND_ROW): PlatformData =>
+  solid(col, topRow, WALL_WIDTH, feetRow - topRow);
+/** Floor of a spike pit, two rows below the main walkable surface. */
+const pitFloor = (col: number, w: number): PlatformData =>
+  solid(col, PIT_FLOOR_ROW, w, WORLD_BOTTOM_ROW - PIT_FLOOR_ROW);
 const moving = (
   x: number,
   y: number,
@@ -26,7 +39,15 @@ const moving = (
   moveDistanceTiles: distance,
   moveSpeedTilesPerSecond: speed,
 });
-const spikes = (col: number, wTiles = 2): HazardData => ({ kind: 'spikes', col, feetRow: GROUND_ROW, wTiles });
+const spikesAt = (col: number, wTiles: number, feetRow: number): HazardData => ({
+  kind: 'spikes',
+  col,
+  feetRow,
+  wTiles,
+});
+const spikes = (col: number, wTiles = 2): HazardData => spikesAt(col, wTiles, GROUND_ROW);
+const pitSpikes = (col: number, wTiles: number): HazardData =>
+  spikesAt(col, wTiles, PIT_FLOOR_ROW);
 const wallSpikes = (
   wallCol: number,
   wallFace: 'left' | 'right',
@@ -51,44 +72,39 @@ export const CAT_LEVEL: LevelData = {
   order: 1,
   worldId: 'world1',
   wordId: 'cat',
-  worldWidthTiles: 168,
+  worldWidthTiles: 72,
   worldHeightTiles: 28,
-  spawn: { col: 2, feetRow: 19 },
-  testSpawn: { col: 121, feetRow: 19 },
+  spawn: { col: 2, feetRow: 17 },
   theme: W1,
   platforms: [
-    ground(0, 14),
-    ground(17, 15),
-    ground(35, 15),
-    oneway(46, 16, 3),
-    ground(53, 14),
-    oneway(56, 16, 3),
-    ground(74, 37),
-    solid(79, 8, 2, 9),
-    solid(85, 8, 2, 11),
-    oneway(87, 8, 6),
-    // Technical annex (press T to teleport).
-    ground(120, 18),
-    solid(128, 7, 2, 10),
-    solid(134, 7, 2, 10),
-    ground(145, 20),
+    // Plano 1 «Intro & Basic Jumps»: salida elevada, escalón, dos fosos
+    // (2 y 3 tiles), zona segura con tótem y escalera con pinchos hasta la meta.
+    terrain(0, 17, 9),
+    ground(9, 9),
+    pitFloor(18, 2),
+    ground(20, 5),
+    pitFloor(25, 3),
+    ground(28, 13),
+    terrain(41, 18, 8),
+    terrain(49, 17, 8),
+    terrain(57, 15, 10),
   ],
-  // La C flota a 7 tiles del suelo sobre el tramo seguro tras el cartel de
-  // doble salto: el jugador lo practica sin pozo ni pinchos debajo. 4,8 tiles
-  // de subida quedan fuera de un salto simple (4,1) y dentro del doble (7,7).
-  letters: [letter(0, 27, 12), letter(1, 47, 15), letter(2, 90, 7)],
-  // Checkpoints antes y después de cada pincho/hueco: fallar el hueco de 7
-  // tiles solo repite el propio salto, no la zona anterior.
-  checkpoints: [cp(18), cp(37), cp(55), cp(65), cp(83), cp(98)],
-  hazards: [spikes(43), spikes(59)],
-  door: { col: 104, feetRow: 19 },
+  // La C exige doble salto sobre el suelo seguro de salida (4,8 tiles de
+  // subida); A corona el segundo foso y T espera sobre la terraza final.
+  letters: [letter(0, 14, 12), letter(1, 26, 16), letter(2, 61, 12)],
+  checkpoints: [cpAt(33, 19)],
+  hazards: [
+    pitSpikes(18, 2),
+    pitSpikes(25, 3),
+    spikesAt(44, 2, 18),
+    spikesAt(52, 2, 17),
+  ],
+  door: { col: 64, feetRow: 15 },
   signs: [
-    sign(3, 'Corre y salta\nbusca las letras'),
-    sign(23, 'Pulsa SALTO otra vez\nen el aire: doble salto'),
-    sign(39, '¡Cuidado con\nel láser!'),
-    sign(62, 'Hueco grande:\nsalta y doble salto'),
-    sign(76, 'Salta de pared\nen pared'),
-    sign(100, 'La puerta se abre al\ncompletar la palabra'),
+    signAt(4, 17, 'Corre y salta\nbusca las letras'),
+    sign(11, 'Pulsa SALTO otra vez\nen el aire: doble salto'),
+    sign(30, 'Tótem azul:\nguarda tu avance'),
+    sign(36, 'Salta los escalones\nentre los pinchos'),
   ],
 };
 
@@ -97,34 +113,38 @@ const DOG_LEVEL: LevelData = {
   order: 2,
   worldId: 'world1',
   wordId: 'dog',
-  worldWidthTiles: 80,
+  worldWidthTiles: 74,
   worldHeightTiles: 28,
   spawn: { col: 2, feetRow: 19 },
   theme: W1,
   platforms: [
-    ground(0, 16),
-    // Suelo continuo para aprender el salto alto antes del pozo.
-    ground(16, 20),
-    ground(36, 14),
-    // Pozo de pared: el muro izquierdo deja dos filas libres para entrar y
-    // el derecho cierra el paso; se sube saltando de pared en pared.
-    solid(40, 10, 1, 7),
-    solid(44, 11, 1, 9),
-    oneway(24, 16, 4),
-    oneway(45, 11, 5),
-    oneway(51, 14, 4),
-    ground(52, 28),
+    // Variante del plano 1: dos fosos de 2 y 3 tiles, escalones con pinchos
+    // y un último salto de 3 tiles hasta la terraza de meta.
+    ground(0, 14),
+    pitFloor(14, 2),
+    ground(16, 8),
+    pitFloor(24, 3),
+    ground(27, 16),
+    terrain(43, 18, 7),
+    terrain(50, 17, 7),
+    pitFloor(57, 3),
+    terrain(60, 17, 11),
   ],
-  letters: [letter(0, 26, 15), letter(1, 47, 10), letter(2, 58, 17)],
-  checkpoints: [cp(12), cp(30), cp(37), cpAt(49, 11), cp(57)],
-  hazards: [spikes(18, 2), spikes(64, 2)],
-  door: { col: 72, feetRow: 19 },
-  // Enseñanza en orden de uso: salto variable antes del primer pincho,
-  // tótem antes del primer checkpoint (col 12) y pared antes del pozo (col 40).
+  letters: [letter(0, 19, 16), letter(1, 58, 13), letter(2, 64, 14)],
+  checkpoints: [cpAt(31, 19), cpAt(53, 17)],
+  hazards: [
+    pitSpikes(14, 2),
+    pitSpikes(24, 3),
+    spikesAt(45, 2, 18),
+    pitSpikes(57, 3),
+  ],
+  door: { col: 67, feetRow: 17 },
+  // Enseñanza en orden de uso: salto variable antes del primer pincho y
+  // tótem antes del primer checkpoint.
   signs: [
-    sign(3, 'Mantén SALTO: salto alto\nSuéltalo: salto corto'),
+    sign(4, 'Mantén SALTO: salto alto\nSuéltalo: salto corto'),
     sign(8, 'Toca el tótem azul:\nguarda tu avance'),
-    sign(32, 'Sube el pozo saltando\nentre las paredes'),
+    sign(39, 'Sube los escalones\ny salta el foso'),
   ],
 };
 
@@ -133,35 +153,44 @@ const SUN_LEVEL: LevelData = {
   order: 3,
   worldId: 'world1',
   wordId: 'sun',
-  worldWidthTiles: 84,
+  worldWidthTiles: 78,
   worldHeightTiles: 28,
   spawn: { col: 2, feetRow: 19 },
   theme: W1,
   platforms: [
-    ground(0, 14),
-    // Torre del sol: zigzag vertical sobre el vacío. La plataforma de la fila 8
-    // está cinco tiles por encima de la anterior y la de la fila 4 cuatro más:
-    // ambas obligan a usar el doble salto.
-    oneway(16, 16, 4),
-    oneway(22, 13, 4),
-    oneway(18, 8, 6),
-    oneway(14, 4, 24),
-    // Descenso escalonado por el lado derecho hasta el suelo.
-    oneway(38, 7, 4),
-    oneway(42, 10, 4),
-    oneway(46, 13, 4),
-    ground(46, 38),
+    // Plano 2 «Wall-Jump Chimneys»: foso, chimenea de paredes de 1 tile
+    // (muro bajo de entrada y muro alto), salida a una plataforma con tótem,
+    // descenso por plataformas flotantes y tramo final de pinchos + muro.
+    ground(0, 12),
+    pitFloor(12, 3),
+    ground(15, 17),
+    wall(27, 16, 19),
+    wall(31, 10, 19),
+    oneway(22, 11, 7),
+    oneway(34, 11, 4),
+    oneway(39, 14, 4),
+    ground(32, 18),
+    pitFloor(50, 3),
+    ground(53, 8),
+    wall(60, 14, 19),
+    pitFloor(61, 3),
+    terrain(64, 15, 12),
   ],
-  // La S flota sobre el tramo inicial seguro para aprender el doble salto
-  // antes de arriesgarlo sobre el vacío de la torre; la torre guarda checkpoint
-  // en la plataforma intermedia (fila 13) para no repetir toda la subida.
-  letters: [letter(0, 8, 12), letter(1, 21, 7), letter(2, 20, 3)],
-  checkpoints: [cp(11), cpAt(23, 13), cpAt(19, 8), cpAt(30, 4), cpAt(40, 7), cp(54)],
-  hazards: [spikes(58, 2), spikes(68, 2)],
-  door: { col: 76, feetRow: 19 },
+  // La S se practica con doble salto sobre el suelo inicial; U flota dentro
+  // de la chimenea y N espera en la isla previa al muro final.
+  letters: [letter(0, 8, 12), letter(1, 29, 12), letter(2, 58, 17)],
+  checkpoints: [cpAt(25, 11), cpAt(56, 19)],
+  hazards: [
+    pitSpikes(12, 3),
+    wallSpikes(31, 'right', 14, 2),
+    pitSpikes(50, 3),
+    pitSpikes(61, 3),
+  ],
+  door: { col: 70, feetRow: 15 },
   signs: [
-    sign(5, 'Pulsa SALTO en el aire\npara el doble salto'),
-    sign(52, 'Baja por las plataformas\ny sigue la luz'),
+    sign(4, 'Pulsa SALTO en el aire\npara el doble salto'),
+    sign(17, 'Sube la chimenea\nsaltando en las paredes'),
+    sign(34, 'Baja por las plataformas\ny sigue la luz'),
   ],
 };
 
@@ -170,29 +199,39 @@ const MOON_LEVEL: LevelData = {
   order: 4,
   worldId: 'world1',
   wordId: 'moon',
-  worldWidthTiles: 84,
+  worldWidthTiles: 88,
   worldHeightTiles: 28,
   spawn: { col: 2, feetRow: 19 },
   theme: W1,
   platforms: [
-    ground(0, 18),
-    // Puente móvil sobre el cráter: se espera en el borde y se salta cuando
-    // la plataforma pasa cerca.
-    moving(20, 17, 3, 'x', 7, 2.5),
-    ground(30, 16),
-    // Acantilado que solo se cruza con el elevador móvil.
-    solid(46, 11, 2, 8),
-    moving(40, 11, 3, 'y', 5, 2.5),
-    ground(48, 26),
+    // Variante del plano 2 con puente móvil sobre un cráter de pinchos,
+    // chimenea de paredes de 1 tile y descenso por plataformas flotantes.
+    ground(0, 14),
+    pitFloor(14, 2),
+    ground(16, 8),
+    pitFloor(24, 9),
+    moving(24, 17, 3, 'x', 6, 2.2),
+    ground(33, 19),
+    wall(47, 16, 19),
+    wall(51, 10, 19),
+    oneway(42, 11, 7),
+    oneway(53, 11, 4),
+    oneway(58, 14, 4),
+    ground(58, 26),
   ],
-  letters: [letter(0, 8, 17), letter(1, 36, 17), letter(2, 47, 10), letter(3, 60, 17)],
-  checkpoints: [cp(15), cp(33), cpAt(46, 11), cp(50), cp(62)],
-  hazards: [spikes(44, 2), spikes(66, 2)],
-  door: { col: 70, feetRow: 19 },
+  letters: [letter(0, 8, 17), letter(1, 20, 17), letter(2, 49, 13), letter(3, 65, 17)],
+  checkpoints: [cpAt(37, 19), cpAt(62, 19)],
+  hazards: [
+    pitSpikes(14, 2),
+    pitSpikes(25, 8),
+    spikes(70, 2),
+  ],
+  door: { col: 79, feetRow: 19 },
   signs: [
     sign(3, 'Las plataformas móviles\ntambién te llevan'),
-    sign(12, 'Espera la plataforma\ny salta a su lado'),
-    sign(37, 'Sube con la plataforma\nhasta la cima'),
+    sign(18, 'Espera la plataforma\ny salta a su lado'),
+    sign(41, 'Sube la chimenea\nsaltando en las paredes'),
+    sign(62, 'Salta los pinchos\ny busca la puerta'),
   ],
 };
 
@@ -201,52 +240,58 @@ const APPLE_LEVEL: LevelData = {
   order: 5,
   worldId: 'world1',
   wordId: 'apple',
-  worldWidthTiles: 100,
+  worldWidthTiles: 108,
   worldHeightTiles: 28,
-  spawn: { col: 2, feetRow: 19 },
+  spawn: { col: 2, feetRow: 17 },
   theme: W1,
   platforms: [
-    ground(0, 18),
-    oneway(20, 16, 3),
-    ground(24, 16),
-    // Pozo 1: muro izquierdo abierto por abajo para entrar; el derecho cierra
-    // el paso. La salida alta lleva al segundo puente.
-    solid(34, 10, 1, 7),
-    solid(38, 11, 1, 9),
-    oneway(39, 11, 6),
-    oneway(48, 11, 6),
-    // Pozo 2 sobre una base sólida: el muro derecho tiene pinchos en la cara
-    // interior para obligar a saltar desde el muro izquierdo.
-    solid(54, 11, 5, 1),
-    solid(54, 5, 1, 3),
-    solid(58, 6, 1, 6),
-    oneway(59, 6, 6),
-    // Descenso escalonado sobre el vacío hasta el suelo final.
-    oneway(64, 10, 4),
-    oneway(68, 14, 4),
-    ground(70, 30),
+    // Plano 3 «Momentum & Rotating Saws»: campo de pinchos con plataformas
+    // flotantes, pilar central de wall-kick (muro de 1 tile sobre base),
+    // plataforma móvil de timing y muro final hacia la meta elevada.
+    terrain(0, 17, 8),
+    ground(8, 10),
+    pitFloor(18, 10),
+    oneway(19, 17, 3),
+    oneway(23, 15, 3),
+    ground(28, 16),
+    pitFloor(44, 5),
+    terrain(49, 17, 3),
+    wall(50, 13, 17),
+    pitFloor(52, 4),
+    oneway(45, 16, 3),
+    oneway(52, 16, 3),
+    ground(56, 14),
+    pitFloor(70, 12),
+    oneway(71, 17, 3),
+    moving(74, 16, 3, 'x', 4, 2.2),
+    terrain(82, 17, 8),
+    wall(89, 13, 17),
+    pitFloor(90, 3),
+    terrain(93, 14, 13),
   ],
   letters: [
-    letter(0, 5, 17),
-    letter(1, 41, 10),
-    letter(2, 50, 10),
-    letter(3, 61, 5),
-    letter(4, 80, 17),
+    letter(0, 5, 14),
+    letter(1, 24, 13),
+    letter(2, 50, 11),
+    letter(3, 77, 13),
+    letter(4, 98, 12),
   ],
-  checkpoints: [cp(26), cpAt(43, 11), cpAt(63, 6), cp(74)],
+  checkpoints: [cpAt(31, 19), cpAt(59, 19), cpAt(85, 17)],
   hazards: [
-    spikes(9, 2),
-    spikes(30, 2),
-    spikes(84, 2),
-    wallSpikes(38, 'right', 12, 3),
-    wallSpikes(58, 'left', 8, 2),
+    pitSpikes(18, 10),
+    pitSpikes(44, 5),
+    pitSpikes(52, 4),
+    pitSpikes(70, 12),
+    wallSpikes(89, 'right', 14, 2),
+    pitSpikes(90, 3),
   ],
-  door: { col: 90, feetRow: 19 },
+  door: { col: 102, feetRow: 14 },
   signs: [
-    sign(3, 'Salta los pinchos\ny busca la letra A'),
-    sign(27, 'Pulsa SALTO junto a la pared\npara saltar lejos de ella'),
-    signAt(52, 11, 'Cruza el puente y sube\nel segundo pozo'),
-    sign(74, 'Casi lo tienes:\nbusca la última letra'),
+    signAt(3, 17, 'Salta los pinchos\ny busca las letras'),
+    sign(11, 'Salta en la pared\npara impulsarte'),
+    sign(42, 'El pilar es tu impulso:\nsalta en su pared'),
+    sign(64, 'Plataforma móvil:\nespera y salta'),
+    signAt(83, 17, 'Casi lo tienes:\nsalta a la meta'),
   ],
 };
 
@@ -255,27 +300,60 @@ const HOUSE_LEVEL: LevelData = {
   order: 6,
   worldId: 'world2',
   wordId: 'house',
-  worldWidthTiles: 160,
+  worldWidthTiles: 140,
   worldHeightTiles: 28,
   spawn: { col: 2, feetRow: 19 },
   theme: W2,
   platforms: [
+    // Versión larga del plano 3: dos fosos iniciales, pilar de wall-kick,
+    // campo de pinchos con plataforma móvil y muro final a la meta elevada.
     ground(0, 16),
-    ground(23, 20),
-    ground(46, 36),
-    solid(53, 8, 2, 9),
-    solid(59, 8, 2, 11),
-    oneway(61, 8, 6),
-    ground(89, 22),
-    ground(114, 42),
+    pitFloor(16, 3),
+    ground(19, 8),
+    pitFloor(27, 3),
+    ground(30, 18),
+    pitFloor(48, 5),
+    terrain(53, 17, 3),
+    wall(54, 13, 17),
+    pitFloor(56, 6),
+    oneway(49, 16, 3),
+    oneway(56, 15, 3),
+    oneway(60, 16, 3),
+    ground(63, 16),
+    pitFloor(79, 16),
+    oneway(80, 17, 3),
+    moving(84, 16, 3, 'x', 5, 2.4),
+    oneway(92, 15, 3),
+    ground(95, 24),
+    wall(118, 14, 19),
+    pitFloor(119, 3),
+    terrain(122, 15, 16),
   ],
-  letters: [letter(0, 8, 17), letter(1, 30, 17), letter(2, 64, 7), letter(3, 95, 17), letter(4, 130, 17)],
-  checkpoints: [cp(25), cp(49), cp(91), cp(116)],
-  hazards: [spikes(36, 2), spikes(100, 2), spikes(138, 2)],
-  door: { col: 150, feetRow: 19 },
+  letters: [
+    letter(0, 8, 17),
+    letter(1, 22, 17),
+    letter(2, 54, 11),
+    letter(3, 93, 13),
+    letter(4, 130, 12),
+  ],
+  checkpoints: [cpAt(34, 19), cpAt(67, 19), cpAt(111, 19)],
+  hazards: [
+    pitSpikes(16, 3),
+    pitSpikes(27, 3),
+    pitSpikes(48, 5),
+    pitSpikes(56, 6),
+    pitSpikes(79, 16),
+    spikesAt(105, 2, 19),
+    wallSpikes(118, 'right', 15, 2),
+    pitSpikes(119, 3),
+  ],
+  door: { col: 132, feetRow: 15 },
   signs: [
     sign(3, 'Doble salto y salto en pared\npara llegar mas alto'),
-    sign(47, 'Sube el pozo saltando\nentre las paredes'),
+    sign(13, 'Los fosos tienen pinchos:\nsalta con impulso'),
+    sign(37, 'El pilar es tu trampolín:\nsalta en su pared'),
+    sign(70, 'Plataforma móvil:\nespera y salta'),
+    sign(100, 'Salta los pinchos\ny sube a la meta'),
   ],
 };
 
