@@ -7,6 +7,13 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
+    "archify": {
+      "commit": "fdca69ddb12499a0f1c9264f1857a8410bf3df49",
+      "computedHash": "781b27b972a6b0ef71328ebf8e0134861b26d61e26adcb31e80132b65bf7b0d1",
+      "skillPath": "archify/SKILL.md",
+      "source": "tt-a1i/archify",
+      "sourceType": "github"
+    },
     "audio-design": {
       "commit": "70affc740b0922045f13f673e582c9605b3e7069",
       "computedHash": "25322f6d81b0eb243bcfe2c890252cb6fc986481ed1ff6995dfb9c0dc31ea2d6",

@@ -3,7 +3,10 @@ import { BootScene } from './game/scenes/BootScene';
 import { SelectorScene } from './game/scenes/SelectorScene';
 import { GameScene } from './game/scenes/GameScene';
 import { VIEW_HEIGHT, VIEW_WIDTH } from './game/types';
+import { initMobileGate } from './mobileGate';
 import './style.css';
+
+initMobileGate();
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

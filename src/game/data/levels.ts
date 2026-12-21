@@ -73,15 +73,20 @@ export const CAT_LEVEL: LevelData = {
     solid(134, 7, 2, 10),
     ground(145, 20),
   ],
-  letters: [letter(0, 27, 17), letter(1, 47, 15), letter(2, 90, 7)],
-  checkpoints: [cp(18), cp(37), cp(83), cp(98)],
+  // La C flota a 7 tiles del suelo sobre el tramo seguro tras el cartel de
+  // doble salto: el jugador lo practica sin pozo ni pinchos debajo. 4,8 tiles
+  // de subida quedan fuera de un salto simple (4,1) y dentro del doble (7,7).
+  letters: [letter(0, 27, 12), letter(1, 47, 15), letter(2, 90, 7)],
+  // Checkpoints antes y después de cada pincho/hueco: fallar el hueco de 7
+  // tiles solo repite el propio salto, no la zona anterior.
+  checkpoints: [cp(18), cp(37), cp(55), cp(65), cp(83), cp(98)],
   hazards: [spikes(43), spikes(59)],
   door: { col: 104, feetRow: 19 },
   signs: [
     sign(3, 'Corre y salta\nbusca las letras'),
     sign(23, 'Pulsa SALTO otra vez\nen el aire: doble salto'),
     sign(39, '¡Cuidado con\nel láser!'),
-    sign(63, 'Hueco grande:\nsalta y doble salto'),
+    sign(62, 'Hueco grande:\nsalta y doble salto'),
     sign(76, 'Salta de pared\nen pared'),
     sign(100, 'La puerta se abre al\ncompletar la palabra'),
   ],
@@ -114,10 +119,12 @@ const DOG_LEVEL: LevelData = {
   checkpoints: [cp(12), cp(30), cp(37), cpAt(49, 11), cp(57)],
   hazards: [spikes(18, 2), spikes(64, 2)],
   door: { col: 72, feetRow: 19 },
+  // Enseñanza en orden de uso: salto variable antes del primer pincho,
+  // tótem antes del primer checkpoint (col 12) y pared antes del pozo (col 40).
   signs: [
-    sign(3, 'Mantén pulsado SALTO\npara saltar más alto'),
-    sign(30, 'Sube el pozo saltando\nentre las paredes'),
-    sign(54, 'Suelta pronto SALTO\npara un salto corto'),
+    sign(3, 'Mantén SALTO: salto alto\nSuéltalo: salto corto'),
+    sign(8, 'Toca el tótem azul:\nguarda tu avance'),
+    sign(32, 'Sube el pozo saltando\nentre las paredes'),
   ],
 };
 
@@ -145,12 +152,15 @@ const SUN_LEVEL: LevelData = {
     oneway(46, 13, 4),
     ground(46, 38),
   ],
-  letters: [letter(0, 8, 17), letter(1, 21, 7), letter(2, 20, 3)],
-  checkpoints: [cp(11), cpAt(19, 8), cpAt(30, 4), cpAt(40, 7), cp(54)],
+  // La S flota sobre el tramo inicial seguro para aprender el doble salto
+  // antes de arriesgarlo sobre el vacío de la torre; la torre guarda checkpoint
+  // en la plataforma intermedia (fila 13) para no repetir toda la subida.
+  letters: [letter(0, 8, 12), letter(1, 21, 7), letter(2, 20, 3)],
+  checkpoints: [cp(11), cpAt(23, 13), cpAt(19, 8), cpAt(30, 4), cpAt(40, 7), cp(54)],
   hazards: [spikes(58, 2), spikes(68, 2)],
   door: { col: 76, feetRow: 19 },
   signs: [
-    sign(3, 'Sube la torre del sol\nsalta y usa el doble salto'),
+    sign(5, 'Pulsa SALTO en el aire\npara el doble salto'),
     sign(52, 'Baja por las plataformas\ny sigue la luz'),
   ],
 };
@@ -176,7 +186,7 @@ const MOON_LEVEL: LevelData = {
     ground(48, 26),
   ],
   letters: [letter(0, 8, 17), letter(1, 36, 17), letter(2, 47, 10), letter(3, 60, 17)],
-  checkpoints: [cp(15), cp(33), cpAt(46, 11), cp(50), cp(63)],
+  checkpoints: [cp(15), cp(33), cpAt(46, 11), cp(50), cp(62)],
   hazards: [spikes(44, 2), spikes(66, 2)],
   door: { col: 70, feetRow: 19 },
   signs: [
@@ -233,7 +243,7 @@ const APPLE_LEVEL: LevelData = {
   ],
   door: { col: 90, feetRow: 19 },
   signs: [
-    sign(3, 'Salta de pared en pared\npara subir el pozo'),
+    sign(3, 'Salta los pinchos\ny busca la letra A'),
     sign(27, 'Pulsa SALTO junto a la pared\npara saltar lejos de ella'),
     signAt(52, 11, 'Cruza el puente y sube\nel segundo pozo'),
     sign(74, 'Casi lo tienes:\nbusca la última letra'),

@@ -3,11 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>Word Jump — Neon Night</title>
   </head>
   <body>
     <div id="app"></div>
+    <div
+      id="mobile-gate"
+      class="mobile-gate"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mobile-gate-title"
+      aria-describedby="mobile-gate-help"
+    >
+      <div class="mobile-gate__panel">
+        <div class="mobile-gate__card">
+          <p class="mobile-gate__eyebrow">WORD JUMP</p>
+          <h1 id="mobile-gate-title" class="mobile-gate__title">MODO TÁCTIL</h1>
+          <p id="mobile-gate-help" class="mobile-gate__help" aria-live="polite">
+            Toca el botón para jugar a pantalla completa en vertical.
+          </p>
+          <button id="mobile-start" class="mobile-gate__button" type="button">
+            ENTRAR EN PANTALLA COMPLETA
+          </button>
+        </div>
+        <footer class="mobile-gate__footer" aria-label="Controles táctiles">
+          <span>◀ ▶ mover</span>
+          <span>SALTO / ACCIÓN</span>
+          <span>II pausa</span>
+        </footer>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

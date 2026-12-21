@@ -31,6 +31,7 @@ export class FullscreenToggle {
       .rectangle(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, 0x0d0a24, 0.88)
       .setOrigin(0, 0)
       .setStrokeStyle(2, 0x00e5ff, 0.6)
+      .setScrollFactor(0)
       .setInteractive({ useHandCursor: true });
     this.badge.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.toggle());
     this.label = new PixelText(scene, x + BUTTON_WIDTH / 2, y + BUTTON_HEIGHT / 2, 'PANTALLA COMPLETA', {

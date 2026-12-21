@@ -61,19 +61,6 @@ export class BootScene extends Phaser.Scene {
       fallback = this.time.delayedCall(4000, startGame);
       webAudio.once(Phaser.Sound.Events.DECODED_ALL, onDecoded);
 
-      // Forzar landscape y pantalla completa al primer toque del usuario
-      // (los navegadores solo permiten fullscreen desde un gesto).
-      this.scale.lockOrientation('landscape');
-      this.scale.once(Phaser.Scale.Events.ENTER_FULLSCREEN, () => {
-        this.scale.lockOrientation('landscape');
-      });
-      const goFullscreen = (): void => {
-        if (!this.scale.isFullscreen && this.scale.fullscreen.available) {
-          this.scale.startFullscreen({ navigationUI: 'hide' });
-        }
-      };
-      this.input.once(Phaser.Input.Events.POINTER_UP, goFullscreen);
-
       try {
         const clips = buildAudioCatalog();
         webAudio.decodeAudio(clips.map((clip) => ({ key: clip.key, data: clip.wav })));

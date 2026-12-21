@@ -254,6 +254,7 @@ export class GameScene extends Phaser.Scene {
     const exitButton = this.add
       .rectangle(VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 86, 240, 48, 0x0d0a24, 0.92)
       .setStrokeStyle(2, 0xff2e88, 0.9)
+      .setScrollFactor(0)
       .setInteractive({ useHandCursor: true });
     exitButton.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
       if (this.paused) {

@@ -78,6 +78,7 @@ export class RoomHud {
       .rectangle(14, 14, 164, 34, 0x0d0a24, 0.88)
       .setOrigin(0, 0)
       .setStrokeStyle(2, 0x00e5ff, 0.6)
+      .setScrollFactor(0)
       .setInteractive({ useHandCursor: true });
     this.soundBadge.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => onToggleSound());
     this.soundText = new PixelText(scene, 30, 31, 'SONIDO: ON', {
@@ -103,6 +104,7 @@ export class RoomHud {
       .rectangle(VIEW_WIDTH - 14, 14, creditText.pixelWidth + 20, 34, 0x0d0a24, 0.82)
       .setOrigin(1, 0)
       .setStrokeStyle(2, 0x00e5ff, 0.45)
+      .setScrollFactor(0)
       .setInteractive({ useHandCursor: true });
     creditBadge.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
       window.open(CREDITS.siteUrl, '_blank', 'noopener,noreferrer');

@@ -151,6 +151,24 @@ try {
       }
     }
 
+    // Checkpoints respawn the player: keep floor checkpoints at least 3 tiles
+    // clear of any floor spike strip on the same surface.
+    for (const checkpoint of level.checkpoints) {
+      const cpX = (checkpoint.col + 0.5) * TILE_SIZE;
+      for (const hazard of level.hazards) {
+        if (hazard.kind !== 'spikes' || hazard.feetRow !== checkpoint.feetRow) {
+          continue;
+        }
+        const left = hazard.col * TILE_SIZE;
+        const right = (hazard.col + hazard.wTiles) * TILE_SIZE;
+        const distance = cpX < left ? left - cpX : cpX > right ? cpX - right : 0;
+        assert.ok(
+          distance >= 3 * TILE_SIZE,
+          `${level.id} checkpoint ${checkpoint.col},${checkpoint.feetRow} keeps 3 tiles from floor spikes at ${hazard.col}`,
+        );
+      }
+    }
+
     for (const platform of level.platforms.filter((candidate) => candidate.kind === 'moving')) {
       const distance = platform.moveDistanceTiles ?? 4;
       const endX = platform.moveAxis === 'x' ? platform.x + distance : platform.x;
@@ -200,6 +218,48 @@ try {
       (platform) => isSolid(platform) && platform.h >= 3 && platform.w <= 2,
     ).length >= 4,
     'APPLE has two tall wall shafts',
+  );
+
+  // First levels: teach double jump over safe ground before asking for it over
+  // a pit, and checkpoints after each challenge so a miss retries one jump.
+  const cat = LEVELS.find((level) => level.id === 'm1-cat');
+  const catPractice = cat.letters.find((candidate) => candidate.col < 40 && candidate.row <= 12);
+  assert.ok(catPractice, 'CAT places the first letter high enough to require a double jump');
+  assert.ok(
+    standsOn(cat, catPractice.col, 19) && !cat.hazards.some((hazard) => hazard.kind === 'spikes' && catPractice.col >= hazard.col && catPractice.col < hazard.col + hazard.wTiles),
+    'CAT double-jump practice sits over safe ground',
+  );
+  assert.ok(
+    cat.checkpoints.some((checkpoint) => checkpoint.col >= 60 && checkpoint.col <= 66),
+    'CAT checkpoints right before the 7-tile double-jump gap',
+  );
+  assert.ok(
+    cat.checkpoints.some((checkpoint) => checkpoint.col >= 74 && checkpoint.col <= 90),
+    'CAT checkpoints after landing from the 7-tile gap',
+  );
+
+  const sun = LEVELS.find((level) => level.id === 'm1-sun');
+  const sunPractice = sun.letters.find((candidate) => candidate.col < 14 && candidate.row <= 12);
+  assert.ok(sunPractice, 'SUN teaches double jump with a letter over the safe starting ground');
+  assert.ok(
+    standsOn(sun, sunPractice.col, 19) && sunPractice.col < 14,
+    'SUN double-jump practice sits over the starting ground',
+  );
+  assert.ok(
+    sun.checkpoints.some((checkpoint) => checkpoint.feetRow === 13),
+    'SUN saves progress on the middle tower platform',
+  );
+
+  const dog = LEVELS.find((level) => level.id === 'm1-dog');
+  const dogFirstSpike = Math.min(...dog.hazards.filter((hazard) => hazard.kind === 'spikes').map((hazard) => hazard.col));
+  const dogFirstCheckpoint = Math.min(...dog.checkpoints.map((checkpoint) => checkpoint.col));
+  assert.ok(
+    dog.signs.some((signEntry) => /salto corto/i.test(signEntry.text) && signEntry.col < dogFirstSpike),
+    'DOG teaches variable jump height (high vs short hop) before the first spikes',
+  );
+  assert.ok(
+    dog.signs.some((signEntry) => /tótem|totem/i.test(signEntry.text) && signEntry.col < dogFirstCheckpoint),
+    'DOG introduces the checkpoint totem before the first checkpoint',
   );
 
   const robot = CHARACTERS.find((character) => character.id === 'robot');

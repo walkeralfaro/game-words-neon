@@ -40,6 +40,9 @@ export class TouchControls {
         this.jumpLabel = text;
       }
       circle.setInteractive({ useHandCursor: true });
+      // Phaser 4 hit-tests container children with their own scrollFactor;
+      // keep it at 0 or camera scroll offsets the touch target from the button.
+      circle.setScrollFactor(0);
       circle.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
         this.holders.set(pointer.id, action);
         this.refresh();
@@ -64,7 +67,8 @@ export class TouchControls {
     if (onPause) {
       const pauseBg = scene.add.rectangle(VIEW_WIDTH - 14, 62, 52, 38, 0x0d0a24, 0.86)
         .setOrigin(1, 0)
-        .setStrokeStyle(2, 0x00e5ff, 0.5);
+        .setStrokeStyle(2, 0x00e5ff, 0.5)
+        .setScrollFactor(0);
       pauseBg.setInteractive({ useHandCursor: true });
       pauseBg.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, onPause);
       const pause = new PixelText(scene, VIEW_WIDTH - 40, 81, 'II', {
