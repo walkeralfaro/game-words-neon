@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../types';
 import { CREDITS, CREDITS_BADGE } from '../data/credits';
 import { PixelText } from './PixelFont';
+import { FullscreenToggle } from './FullscreenToggle';
 
 /**
  * Lightweight HUD for the walkable selector rooms (hall and world rooms):
@@ -83,6 +84,8 @@ export class RoomHud {
       scale: 2,
       color: 0xd6f6ff,
     }).setOrigin(0, 0.5);
+
+    new FullscreenToggle(scene, container, 186, 14);
 
     this.infoText = new PixelText(scene, 14, 54, '', {
       scale: 2,

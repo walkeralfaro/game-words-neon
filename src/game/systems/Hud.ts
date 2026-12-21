@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../types';
 import type { CharacterData, WordData } from '../types';
 import { PixelText } from './PixelFont';
+import { FullscreenToggle } from './FullscreenToggle';
 
 interface Slot {
   bg: Phaser.GameObjects.Rectangle;
@@ -168,6 +169,7 @@ export class Hud {
       color: 0xd6f6ff,
     }).setOrigin(0, 0.5);
     container.add([this.soundBadge, this.soundText]);
+    new FullscreenToggle(scene, container, 186, 14);
 
     this.statsText = new PixelText(scene, VIEW_WIDTH - 14, 14, '', {
       scale: 2,
