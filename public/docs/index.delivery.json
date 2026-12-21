@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b93544aa-269c-49a1-b4d1-77324d8e5e19",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/walker/Documentos/DEVELOPMENT/GAMES/game-words-neon/.archify/explainer-word-jump-docs-20261220-223758/candidate.archify.md",
+  "output": "/home/walker/Documentos/DEVELOPMENT/GAMES/game-words-neon/public/docs/index.html",
+  "specification": {
+    "sha256": "1a1686f7b457c4489faf83366e560391849b7259e5b3e80294d60539d956454d",
+    "bytes": 17387
+  },
+  "artifact": {
+    "sha256": "71c6f413f257b020f6eb3011f27d8e220983ac17015d4f382abe995a9ed2d375",
+    "bytes": 6274458
+  },
+  "explainer": {
+    "preparedSha256": "65734cd009ad9d41384c504aadb159041c396a0c7779d0afa6d958780639d971",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "levels-rules",
+        "path": "src/game/data/levels.ts",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "57b478a95f0d1b79c5b8d4ac3462be975fd93ef25898ca031b397c49aa75702d",
+        "bytes": 1080
+      },
+      {
+        "kind": "repository",
+        "id": "gdd-overview",
+        "path": "docs/GDD.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "d781f7b3ec447972cbbd3d74e5b15538d06a88ab1f6f3f288860644897c2a642",
+        "bytes": 3116
+      },
+      {
+        "kind": "repository",
+        "id": "gdd-characters",
+        "path": "docs/GDD.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "0cdaaa2ce4ee871c30138d91a4b2909a73b7ad956fd12b85a768dc9553c321d9",
+        "bytes": 1794
+      },
+      {
+        "kind": "repository",
+        "id": "gdd-worlds",
+        "path": "docs/GDD.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "b38dd2bde6c6f4b12075bb31dfd4450aa9935de65e9a829966a999da6efcd811",
+        "bytes": 2370
+      },
+      {
+        "kind": "repository",
+        "id": "gdd-flow",
+        "path": "docs/GDD.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "b23a2d82a189f82e20b5f4855e32bde595729544ef21b5dd43f2a6cd7e89614a",
+        "bytes": 2077
+      },
+      {
+        "kind": "repository",
+        "id": "gdd-pending",
+        "path": "docs/GDD.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "fc21d70e93f620ee1cd4317e3e1d35be3faff2001b26af064aaba7e9ca001a7b",
+        "bytes": 181
+      },
+      {
+        "kind": "repository",
+        "id": "gdd-d034",
+        "path": "docs/GDD.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "c90fb68c069de43c6f5c7eb9205107b9896bd219b48b0a0b8858d2b19efa6b56",
+        "bytes": 1759
+      },
+      {
+        "kind": "repository",
+        "id": "arch-overview",
+        "path": "docs/ARCHITECTURE.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "9c71dc9a70a8b14ae88d45666ee455cf3848f0f2ee7799500a5478bbd3fed919",
+        "bytes": 1580
+      },
+      {
+        "kind": "repository",
+        "id": "arch-map",
+        "path": "docs/ARCHITECTURE.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "5ef03a5034082c253a2ce801eba461c4f5283e45413c292146a28733a52eed9a",
+        "bytes": 5602
+      },
+      {
+        "kind": "repository",
+        "id": "arch-conventions",
+        "path": "docs/ARCHITECTURE.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "a6bdc57e2d5b758417730340e2019c7ac5e0529d360aa80c715009b37d1e8f51",
+        "bytes": 4166
+      },
+      {
+        "kind": "repository",
+        "id": "arch-tooling",
+        "path": "docs/ARCHITECTURE.md",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "70fa774b713269ee6ed3de64ca4bc7849b689b99c34ce816f92a3c1f8589c643",
+        "bytes": 2100
+      },
+      {
+        "kind": "repository",
+        "id": "verify-rules",
+        "path": "scripts/verify-progression.mjs",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "1067f90251edaad20b9d643872bbca18ba697ef7df1d6eb1c538e4e76ded94f4",
+        "bytes": 3307
+      },
+      {
+        "kind": "repository",
+        "id": "verify-blueprints",
+        "path": "scripts/verify-progression.mjs",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "d11b3343211ffb85e82eeb807d014aa61342acdb17ec1fb2cb74726393121558",
+        "bytes": 4582
+      },
+      {
+        "kind": "repository",
+        "id": "chars-tuning",
+        "path": "src/game/data/characters.ts",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "51f0ec5be1b09a32f67b036d25b30567a24787178ee48d5c2d9528a88fabb771",
+        "bytes": 3546
+      },
+      {
+        "kind": "repository",
+        "id": "save-store",
+        "path": "src/game/systems/SaveStore.ts",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "60fd087718dd709fbd78ac4b0f70131dced21f116f990ffd5c2dbf719d0b926e",
+        "bytes": 1161
+      },
+      {
+        "kind": "repository",
+        "id": "save-parse",
+        "path": "src/game/systems/SaveStore.ts",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "d3dfe318de31c55bab1e917272aefca9f6873a80695a1e7c2ca4ac6eecb1f765",
+        "bytes": 1735
+      },
+      {
+        "kind": "repository",
+        "id": "save-result",
+        "path": "src/game/systems/SaveStore.ts",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "9e4e7fad5988f3555c57a41dca2ae7898f6cd63539d5e5f01d179b5793c2c699",
+        "bytes": 1855
+      },
+      {
+        "kind": "repository",
+        "id": "package-scripts",
+        "path": "package.json",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "f64431679338e046ba233e3ee4fac4b935736acffb60ad09e93490cf813f6020",
+        "bytes": 440
+      },
+      {
+        "kind": "repository",
+        "id": "main-entry",
+        "path": "src/main.ts",
+        "revision": "c5158b5657a3396273fa35c54917b7d2bfbce924",
+        "sha256": "8511ef3628598beed9eb0a9a3acb168d4b00aaa8244f3849c6ec634260ae0811",
+        "bytes": 858
+      },
+      {
+        "kind": "image",
+        "id": "blueprints-image",
+        "path": "/home/walker/Documentos/DEVELOPMENT/GAMES/game-words-neon/.archify/explainer-word-jump-docs-20261220-223758/levels1.png",
+        "sha256": "cd2e2313e2bbe09128de6569ff8fe75deaa092d56cf28ba9a050103b821d68e6",
+        "bytes": 877046
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "game-loop-diagram",
+        "inline": true,
+        "sha256": "f865f611edd35df27c2df42fee0ecfc34b8da586638f3395fa334ef9f2307283",
+        "bytes": 2328
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "runtime-architecture",
+        "inline": true,
+        "sha256": "db43649bc05ff7be4321e6baf9146b33f4e69612e61c8201ea7a917d4986bb51",
+        "bytes": 2556
+      }
+    ]
+  }
+}

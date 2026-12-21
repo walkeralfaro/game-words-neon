@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/walker/Documentos/DEVELOPMENT/GAMES/game-words-neon/.archify/explainer-word-jump-docs-20261220-223758/candidate.archify.md",
+    "sha256": "1a1686f7b457c4489faf83366e560391849b7259e5b3e80294d60539d956454d",
+    "bytes": 17387
+  },
+  "artifact": {
+    "path": "/home/walker/Documentos/DEVELOPMENT/GAMES/game-words-neon/public/docs/index.html",
+    "sha256": "71c6f413f257b020f6eb3011f27d8e220983ac17015d4f382abe995a9ed2d375",
+    "bytes": 6274458
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/walker/Documentos/DEVELOPMENT/GAMES/game-words-neon/public/docs/index.finalize.json",
+    "summaryReceipt": "/home/walker/Documentos/DEVELOPMENT/GAMES/game-words-neon/public/docs/index.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-21T01:28:14.207Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1810,
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  }
+}
