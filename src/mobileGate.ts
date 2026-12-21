@@ -2,7 +2,7 @@ const GATE_ID = 'mobile-gate';
 const HELP_ID = 'mobile-gate-help';
 const BUTTON_ID = 'mobile-start';
 
-const INITIAL_HELP = 'Toca el botón para jugar a pantalla completa en vertical.';
+const INITIAL_HELP = 'Toca el botón para jugar a pantalla completa en horizontal.';
 const INITIAL_BUTTON = 'ENTRAR EN PANTALLA COMPLETA';
 const FALLBACK_HELP =
   'El navegador no permitió la pantalla completa. Puedes añadir el juego a la pantalla de inicio y continuar con el área disponible.';
@@ -12,7 +12,7 @@ const RETURN_BUTTON = 'VOLVER A PANTALLA COMPLETA';
 
 /**
  * Touch-only entry gate (HTML/CSS outside the canvas). It asks for
- * document fullscreen inside the button click gesture, attempts a portrait
+ * document fullscreen inside the button click gesture, attempts a landscape
  * orientation lock when allowed, and degrades to an explicit fallback when
  * the Fullscreen API is absent (e.g. iPhone Safari) or rejected.
  */
@@ -80,7 +80,9 @@ export function initMobileGate(env: MobileGateEnv = { doc: document, win: window
         | (ScreenOrientation & { lock?: (orientation: string) => Promise<void> })
         | undefined;
       if (orientation && typeof orientation.lock === 'function') {
-        await orientation.lock('portrait');
+        // Landscape lock ignores the device's auto-rotate setting, so the
+        // game always turns horizontally in fullscreen.
+        await orientation.lock('landscape');
       }
     } catch {
       // Orientation lock is optional and often rejected (desktop/unsupported).

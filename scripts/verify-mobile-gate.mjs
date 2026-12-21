@@ -164,7 +164,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(env.elements['mobile-start'].textContent, 'CONTINUAR CON EL ÁREA DISPONIBLE');
 }
 
-// 4) Touch with Fullscreen success: portrait lock is attempted (its rejection
+// 4) Touch with Fullscreen success: landscape lock is attempted (its rejection
 //    is ignored), overlay hides; exiting fullscreen reopens it with return copy.
 {
   const lockCalls = [];
@@ -185,7 +185,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   env.elements['mobile-start'].click();
   await flush();
   await flush();
-  assert.deepEqual(lockCalls, ['portrait']);
+  assert.deepEqual(lockCalls, ['landscape']);
   assert.equal(env.elements['mobile-gate'].hidden, true);
   assert.equal(env.body.classList.contains('is-fullscreen'), true);
   assert.equal(env.body.classList.contains('fullscreen-fallback'), false);

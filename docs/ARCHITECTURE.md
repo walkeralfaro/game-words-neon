@@ -50,7 +50,7 @@ SelectorScene and GameScene each own a GameAudio instance bound to the scene lif
 | `src/game/systems/CannonJumpEffects.ts` | Shared character-configured recoil burst for charged launches | selector, movimiento, fx |
 | `src/game/systems/CannonJumpAimIndicator.ts` | Shared dotted aim preview synchronized with charged-launch direction | selector, movimiento, HUD |
 | `src/game/scenes/GameScene.ts` | Runs levels: NOVA tank/recharge feedback, shared exhaust, Player events → SFX/particles, letter/checkpoint/hazard logic, pause/restart/exit, TTS + ducking, completion overlay/save | everything |
-| `src/mobileGate.ts` | Touch-only HTML entry gate (`#mobile-gate`): `(pointer: coarse)`/`maxTouchPoints` detection, `touch-device`, fullscreen request in the button gesture with optional portrait lock, two-step fallback and `fullscreen-fallback`, `fullscreenchange` → `is-fullscreen`/overlay return copy | `src/main.ts` |
+| `src/mobileGate.ts` | Touch-only HTML entry gate (`#mobile-gate`): `(pointer: coarse)`/`maxTouchPoints` detection, `touch-device`, fullscreen request in the button gesture with `screen.orientation.lock('landscape')` (overrides device auto-rotate), two-step fallback and `fullscreen-fallback`, `fullscreenchange` → `is-fullscreen`/overlay return copy | `src/main.ts` |
 | `src/main.ts` | Initializes the mobile gate and registers `[BootScene, SelectorScene, GameScene]` on the Phaser game (1408×792, pixelArt, Arcade fixedStep) | entry |
 
 ## 4. Cross-cutting conventions
