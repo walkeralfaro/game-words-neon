@@ -86,10 +86,10 @@ export class Player extends Phaser.GameObjects.Sprite {
 
     // Purely cosmetic sprite that follows the body (animations, flip, lean,
     // squash and spin never touch the physics body).
-    this.visual = scene.add
-      .sprite(x, y, character.textureKey)
-      .setDepth(10)
-      .setVertexRoundMode('fullAuto');
+    // Keep the default `safeAuto` vertex rounding: fullAuto snaps each vertex
+    // of the scaled/rotated sprite every frame and makes run/wall-slide/spin
+    // transforms flicker instead of moving smoothly.
+    this.visual = scene.add.sprite(x, y, character.textureKey).setDepth(10);
   }
 
   get airJumpAvailable(): boolean {

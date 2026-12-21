@@ -28,6 +28,10 @@ const game = new Phaser.Game({
     arcade: {
       gravity: { x: 0, y: 0 },
       debug: false,
+      // Step once per rendered frame. With fixedStep at 60 Hz, 90/120 Hz
+      // phone displays move the body on some frames and not others while the
+      // camera and visual update every frame, which reads as vibration.
+      fixedStep: false,
     },
   },
   input: {

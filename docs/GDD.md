@@ -11,7 +11,7 @@ Plataformero 2D de precisión tipo Meat Boy para un niño de 8-11 años que apre
 | Audience | 8-11 años, lector básico de inglés; dificultad Meat Boy suavizada para niños |
 | Platforms and input | PC/navegador: teclado + gamepad + táctil desde v1 (D-002) |
 | Session | Nivel de 2-5 min; partida libre entre sesiones gracias al guardado local |
-| Engine | Phaser 4.3.0 (TypeScript + Vite); Arcade Physics con `fixedStep`; resolución lógica 1408×792 (16:9), pixelart neón nocturno Tokio con `pixelArt: true` y fuente bitmap 5×7 propia, tile de 64 px (la cámara muestra 22×12,375 tiles) |
+| Engine | Phaser 4.3.0 (TypeScript + Vite); Arcade Physics con `fixedStep: false` (un paso por frame para pantallas móviles de 90/120 Hz); resolución lógica 1408×792 (16:9), pixelart neón nocturno Tokio con `pixelArt: true`, `image-rendering: pixelated` en el canvas y fuente bitmap 5×7 propia, tile de 64 px (la cámara muestra 22×12,375 tiles) |
 | Scope | 15 niveles (3×5), 3 personajes, desbloqueo secuencial 1→15, todos los assets (pixelart y audio) generados por código, sin PNG, tilesets ni archivos de audio externos |
 | References | Meat Boy/Celeste (precisión, respawn instantáneo, doble salto/salto en paredes); Kirby (salón de puertas) |
 

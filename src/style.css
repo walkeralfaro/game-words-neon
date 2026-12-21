@@ -25,6 +25,9 @@ body.touch-device {
 canvas {
   display: block;
   touch-action: none;
+  /* Keep pixel art crisp when Scale.FIT sizes the canvas at a fractional
+     ratio on high-DPR mobile screens (the compositor would otherwise blur it). */
+  image-rendering: pixelated;
 }
 
 /* Mobile portrait: keep a small lateral frame around the canvas. */
