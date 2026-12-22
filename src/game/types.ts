@@ -237,6 +237,8 @@ export interface TouchState {
   up: boolean;
   down: boolean;
   jump: boolean;
+  /** Analog horizontal axis from the virtual joystick, -1..1. */
+  moveX: number;
 }
 
 export function tileCenter(col: number, row: number): { x: number; y: number } {

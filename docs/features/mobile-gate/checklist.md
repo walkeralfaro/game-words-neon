@@ -30,7 +30,8 @@ Comprobar en un navegador real (o emulación móvil con táctil) con la build de
 - [ ] Padding respeta `env(safe-area-inset-*)` en notch/islas; botón con `min-height >= 52px`, `touch-action: manipulation` y `:focus-visible` visible con teclado.
 - [ ] `#app` usa `100vh` de fallback y `100dvh`; en portrait táctil queda ~12px de margen lateral.
 - [ ] Con `prefers-reduced-motion: reduce` no hay pulso/transición decorativa.
-- [ ] Tras cerrar el gate: botones táctiles ◀ ▶ y SALTO/ACCIÓN visibles, sin solaparse con HUD ni pausa; multi-touch mover+saltar responde; botón II pausa funciona.
+- [ ] Tras cerrar el gate: botón SALTO/ACCIÓN visible a la derecha, sin solaparse con HUD ni pausa; multi-touch mover+saltar responde; botón II pausa funciona.
+- [ ] Tocar cualquier punto de la mitad inferior izquierda hace aparecer el joystick virtual bajo el dedo; solo se mueve en horizontal (eje X, con zona muerta), controla izquierda/derecha, y al soltar desaparece y detiene al personaje.
 - [ ] Los badges táctiles del HUD (sonido, créditos) y el botón de salida de la pausa responden donde se pintan (hit-test alineado con el scroll de cámara).
 
 ## Verificación realizada (2026-12-20, Brave headless + CDP móvil)

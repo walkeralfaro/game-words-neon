@@ -20,6 +20,7 @@ export const EMPTY_TOUCH_STATE: TouchState = {
   up: false,
   down: false,
   jump: false,
+  moveX: 0,
 };
 
 /**
@@ -78,6 +79,9 @@ export class CombinedInput {
     }
     if (k.right.isDown || k.rightArrow.isDown || touch.right || padRight) {
       moveX += 1;
+    }
+    if (Math.abs(touch.moveX) > Math.abs(moveX)) {
+      moveX = touch.moveX;
     }
     if (Math.abs(padAxisX) > Math.abs(moveX)) {
       moveX = padAxisX;

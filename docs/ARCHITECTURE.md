@@ -43,7 +43,7 @@ SelectorScene and GameScene each own a GameAudio instance bound to the scene lif
 | `src/game/systems/LevelBuilder.ts` | Spawns platforms (with additive cyan/magenta halo behind at depth 1)/letters (glow + rotating `letter-ring` + orbiting sparkles)/checkpoints (hidden halo, 112×88 trigger)/hazards/door/signs from `LevelData`; runtime structs `LetterRuntime` (incl. `ring`) and `CheckpointRuntime` | game/scene |
 | `src/game/systems/BackgroundFactory.ts` | Configurable parallax layers from theme data plus a depth −11 dark atmospheric haze (alpha 0.28) separating background from the foreground playfield | game/scene |
 | `src/game/systems/InputProvider.ts` | Keyboard+gamepad+touch → one `InputSnapshot`, central edge detection (incl. `M` → `muteTogglePressed`) | movimiento, audio |
-| `src/game/systems/TouchControls.ts` | Multi-touch buttons feeding the same action layer | controles |
+| `src/game/systems/TouchControls.ts` | Multi-touch joystick flotante (mitad inferior izquierda, solo eje X) + botón de acción alimentando la misma capa de acciones | controles |
 | `src/game/systems/Hud.ts` | Word slots, translation, level label, deaths/timer, double-jump gauge or NOVA Jetpack tank meter with wall-recharge state, clickable sound badge and control hint | letras, hud, audio |
 | `src/game/objects/Player.ts` | Movement controller (coyote/buffer/configured air jumps/wall-slide/wall-jump), UNIT-7 charged ballistic launch and NOVA finite Jetpack with wall-slide recharge/peel-off; fixed Arcade body, decoupled visual sprite, geometric `probeWall` | movimiento, audio/fx |
 | `src/game/systems/JetpackExhaust.ts` | Shared character-configured jetpack exhaust effect for selector and levels | selector, movimiento, fx |
