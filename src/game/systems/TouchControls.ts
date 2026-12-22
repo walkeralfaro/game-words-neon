@@ -106,7 +106,7 @@ export class TouchControls {
       this.container.add([circle, text]);
     };
 
-    makeButton(VIEW_WIDTH - 86, VIEW_HEIGHT - 80, 56, 0x007c99, 'SALTO', 'jump', 2);
+    makeButton(VIEW_WIDTH - 130, VIEW_HEIGHT - 120, 68, 0x007c99, 'SALTO', 'jump', 2);
 
     if (onPause) {
       const pauseBg = scene.add.rectangle(VIEW_WIDTH - 14, 62, 52, 38, 0x0d0a24, 0.86)
