@@ -24,7 +24,7 @@ Derivados con `jump_tuner.py` (objetivo 3,5 tiles, 0,40 s al ápice, tile 64, 60
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
 | Tile | 64 | px del mundo | La cámara a 1408×792 muestra 22×12,375 tiles (D-015) |
-| Velocidad de carrera base | 448 (7 tiles/s; KAI ×1,08 = 484) | px/s | Si los huecos de 3 tiles se sienten cómodos y el ritmo es calmado |
+| Velocidad de carrera base | 380 (5,94 tiles/s; KAI ×1,10 = 418, UNIT-7 ×1,00 = 380, NOVA ×0,90 = 342) | px/s | Ritmo más pausado y tres velocidades de caminata distintas; los huecos de 3 tiles siguen siendo cómodos |
 | Gravedad subiendo / bajando | 2800 / 5040 | px/s² | Arco corto/largo al pulsar |
 | Velocidad de salto | 1120 | px/s (hacia arriba) | Ápex simulado ≈4,1 tiles con salto mantenido; doble salto ≈7,7 tiles |
 | Coyote / buffer de salto | 6 / 7 | ticks (0,10 / 0,12 s) | Saltos perdidos en bordes |
@@ -36,7 +36,7 @@ Derivados con `jump_tuner.py` (objetivo 3,5 tiles, 0,40 s al ápice, tile 64, 60
 | NOVA: capacidad de tanque | 1,1 | s de empuje continuo | Que cruce un hueco de 7 tiles y no convierta el combustible en vuelo ilimitado |
 | NOVA: fuerza / velocidad ascendente máxima | 7600 / 540 | px/s² / px/s | Que el empuje se note y sea controlable con pulsaciones cortas |
 | NOVA: recarga soltando SALTO en pared | 1,5 | s de combustible / s real | Que pueda recuperar carga sin permitir vuelo infinito en pared |
-| UNIT-7: saltos aéreos / control horizontal aéreo | 0 / ×1,25 | cantidad / multiplicador sobre velocidad de carrera | Sin doble salto y con mayor alcance horizontal |
+| UNIT-7: saltos aéreos / control horizontal aéreo | 0 / ×1,47 (560 px/s absolutos) | cantidad / multiplicador sobre velocidad de carrera | Sin doble salto y con mayor alcance horizontal; conserva el alcance de 690 px del impulso cargado tras bajar su velocidad de caminata |
 | UNIT-7: tiempo de carga / velocidad de lanzamiento | 0,72 / 620–1850 | s / px/s iniciales | A plena carga aumenta el alcance; el ángulo no reduce la potencia indicada por la barra |
 | UNIT-7: ángulo y giro de apuntado | 0–75° / 105°/s | grados / grados por segundo | Barrido automático de ida y vuelta; soltar en el ángulo elegido y ver el rayo alineado con el disparo |
 | Contorno del personaje | 1 px `0x9df6ff` pegado a la silueta | px | Que el personaje se lea nítido contra el fondo oscuro |

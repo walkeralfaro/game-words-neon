@@ -2,14 +2,16 @@ import type { CharacterData, MovementTuning } from '../types';
 
   /**
    * Base tuning in tile-64 units (docs/features/movimiento-preciso/design.md):
-   * calmer rhythm after the zoom-out pass: run speed 7 tiles/s, jump apex
-   * ~3.35 tiles at ~0.38 s (jump_tuner: height 3.5, apex 0.40, tile 64, 60 Hz),
- * falling gravity x1.8. No dash: character configs select air jumps, cannon launch
- * or jetpack alongside the shared wall-jump.
- * Every level must be completable with this unmodified base (GDD pillar 5).
- */
+   * calmer rhythm after the zoom-out pass: base run speed 5.94 tiles/s
+   * (380 px/s; KAI x1.10, UNIT-7 x1.00, NOVA x0.90 for distinct walking
+   * speeds), jump apex ~3.35 tiles at ~0.38 s (jump_tuner: height 3.5,
+   * apex 0.40, tile 64, 60 Hz), falling gravity x1.8. No dash: character
+   * configs select air jumps, cannon launch or jetpack alongside the shared
+   * wall-jump.
+   * Every level must be completable with this unmodified base (GDD pillar 5).
+   */
 export const BASE_MOVEMENT: MovementTuning = {
-  runSpeed: 448,
+  runSpeed: 380,
   groundAccel: 5200,
   airAccel: 3600,
   groundFriction: 6800,
@@ -48,7 +50,8 @@ export const CHARACTERS: CharacterData[] = [
       touchActionLabel: 'SALTO',
     },
     airJumps: 1,
-    speedMultiplier: 1.08,
+    // Fastest walker (418 px/s): agile ninja with double jump.
+    speedMultiplier: 1.1,
     jumpMultiplier: 1,
     airSpeedMultiplier: 1,
     maxFallMultiplier: 1,
@@ -92,9 +95,12 @@ export const CHARACTERS: CharacterData[] = [
         scale: 0.95,
       },
     },
+    // Middle walker (380 px/s): heavy robot whose cannon covers distance.
+    // Air steering keeps the previous absolute speed (560 px/s) so the
+    // charged-launch reach and its 7-tile gaps stay unchanged.
     speedMultiplier: 1,
     jumpMultiplier: 1,
-    airSpeedMultiplier: 1.25,
+    airSpeedMultiplier: 1.47,
     maxFallMultiplier: 1,
     wallSlideMultiplier: 1,
   },
@@ -131,7 +137,8 @@ export const CHARACTERS: CharacterData[] = [
         additive: true,
       },
     },
-    speedMultiplier: 0.96,
+    // Slowest walker (342 px/s): floaty astronaut carried by the jetpack.
+    speedMultiplier: 0.9,
     jumpMultiplier: 1,
     airSpeedMultiplier: 1,
     maxFallMultiplier: 0.75,
