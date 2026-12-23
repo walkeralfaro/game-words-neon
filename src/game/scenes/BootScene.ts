@@ -58,11 +58,13 @@ export class BootScene extends Phaser.Scene {
         this.scene.start('Selector');
       };
       const onDecoded = (): void => startGame();
-      fallback = this.time.delayedCall(4000, startGame);
       webAudio.once(Phaser.Sound.Events.DECODED_ALL, onDecoded);
 
       try {
         const clips = buildAudioCatalog();
+        // Start the decode budget once synthesis ends so the larger
+        // per-world catalog does not eat into the 4 s decode fallback.
+        fallback = this.time.delayedCall(4000, startGame);
         webAudio.decodeAudio(clips.map((clip) => ({ key: clip.key, data: clip.wav })));
       } catch {
         // Audio is an enhancement: if synthesis/decoding fails, play silent.

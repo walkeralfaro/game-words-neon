@@ -17,8 +17,15 @@ const solid = (x: number, y: number, w: number, h: number): PlatformData => ({ x
 const terrain = (x: number, topRow: number, w: number): PlatformData =>
   solid(x, topRow, w, WORLD_BOTTOM_ROW - topRow);
 /** A one-tile wall whose base rests exactly on the surface at `feetRow`. */
-const wall = (col: number, topRow: number, feetRow: number = GROUND_ROW): PlatformData =>
-  solid(col, topRow, WALL_WIDTH, feetRow - topRow);
+const wall = (col: number, topRow: number, feetRow: number = GROUND_ROW): PlatformData => ({
+  ...solid(col, topRow, WALL_WIDTH, feetRow - topRow),
+  role: 'wall',
+});
+/** A one-tile wall span with an arbitrary height (marks the wall render role). */
+const wallSpan = (col: number, topRow: number, height: number): PlatformData => ({
+  ...solid(col, topRow, WALL_WIDTH, height),
+  role: 'wall',
+});
 /** Floor of a spike pit, two rows below the main walkable surface. */
 const pitFloor = (col: number, w: number): PlatformData =>
   solid(col, PIT_FLOOR_ROW, w, WORLD_BOTTOM_ROW - PIT_FLOOR_ROW);
@@ -514,8 +521,8 @@ const ROCKET_LEVEL: LevelData = {
     ground(57, 13),
     ground(77, 13),
     ground(97, 55),
-    solid(34, 15, 1, 5),
-    solid(74, 15, 1, 5),
+    wallSpan(34, 15, 5),
+    wallSpan(74, 15, 5),
     oneway(44, 15, 4),
   ],
   letters: [
@@ -560,8 +567,8 @@ const BRIDGE_LEVEL: LevelData = {
     ground(52, 10),
     ground(68, 10),
     ground(84, 63),
-    solid(34, 15, 1, 5),
-    solid(65, 14, 1, 6),
+    wallSpan(34, 15, 5),
+    wallSpan(65, 14, 6),
     oneway(45, 15, 4),
     oneway(76, 15, 4),
   ],
@@ -607,8 +614,8 @@ const PLANET_LEVEL: LevelData = {
     ground(55, 11),
     ground(72, 11),
     ground(89, 60),
-    solid(35, 15, 1, 5),
-    solid(69, 15, 1, 5),
+    wallSpan(35, 15, 5),
+    wallSpan(69, 15, 5),
     oneway(29, 15, 4),
     oneway(48, 14, 4),
     oneway(82, 15, 4),
@@ -657,9 +664,9 @@ const ROBOT_LEVEL: LevelData = {
     ground(73, 11),
     ground(90, 11),
     ground(107, 38),
-    solid(37, 15, 1, 5),
-    solid(71, 14, 1, 6),
-    solid(105, 15, 1, 5),
+    wallSpan(37, 15, 5),
+    wallSpan(71, 14, 6),
+    wallSpan(105, 15, 5),
     moving(33, 16, 2, 'x', 3, 2.8),
     moving(87, 16, 2, 'y', 3, 2.2),
     oneway(48, 15, 4),
@@ -709,9 +716,9 @@ const GALAXY_LEVEL: LevelData = {
     ground(69, 10),
     ground(85, 10),
     ground(101, 59),
-    solid(35, 15, 1, 5),
-    solid(67, 14, 1, 6),
-    solid(99, 15, 1, 5),
+    wallSpan(35, 15, 5),
+    wallSpan(67, 14, 6),
+    wallSpan(99, 15, 5),
     moving(49, 16, 2, 'x', 3, 3.2),
     moving(81, 16, 2, 'y', 3, 2.5),
     oneway(44, 15, 4),

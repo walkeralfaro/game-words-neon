@@ -1,6 +1,6 @@
 # Selector de puertas (salón tipo Kirby)
 
-**Status:** done · **Updated:** 2026-12-18 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
+**Status:** done · **Updated:** 2026-12-22 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 El menú no es una lista: es un lugar caminable. Al acercarse a una puerta aparece una indicación y el niño pulsa SALTO para confirmar; el personaje nunca se cambia solo por tocar un pedestal (pilar 2, D-005).
 
@@ -11,7 +11,7 @@ El menú no es una lista: es un lugar caminable. Al acercarse a una puerta apare
 4. Desbloqueo secuencial global 1→15 (D-010/D-029): en cada sala están abiertas las puertas completadas (rebipables) y la del siguiente nivel sin completar; las demás están bloqueadas. Mundo 2 abre al completar APPLE (nivel 5) y Mundo 3 al completar ELEPHANT (nivel 10). Puerta bloqueada: se sacude, suena `sfx-door-locked` y un cartel dice qué falta.
 5. Personajes: KAI desde el inicio; UNIT-7 se desbloquea completando SUN (nivel 3) y NOVA completando APPLE (nivel 5). El podio son 3 pedestales visuales, sin cuerpo Arcade ni colisión. Al acercarse a un personaje desbloqueado, un cartel grande y centrado pregunta `¿ELEGIR A ...?`; SALTO confirma, alejarse cancela. La selección se guarda en `wordjump.save.v1`. En táctil, el botón muestra `ELEGIR`. Un pedestal bloqueado solo muestra su requisito cuando se confirma.
 6. El libro de palabras y la salida de la sala también requieren confirmación; acercarse no reproduce TTS ni cambia de sala. El botón táctil cambia a `LEER` o `SALIR`.
-7. Dentro del salón/salas no hay peligros ni muerte; el mismo controlador de movimiento se reutiliza sin daño. `M` o el badge silencian el audio.
+7. Dentro del salón/salas no hay peligros ni muerte; el mismo controlador de movimiento se reutiliza sin daño. `M` o el badge silencian el audio. Cada sala tiene su música relajante procedural propia (Salón, Mundo 1, Mundo 2 y Mundo 3) con crossfade de 0,8 s al cambiar de sala; al entrar en un nivel se desvanece y suena la música de nivel.
 8. Al completar un nivel se vuelve a la sala de su mundo (SALTO en el overlay) con su puerta actualizada (estrellas y siguientes desbloqueos). La pausa del nivel añade `Q` o botón `SALIR A LA SALA` para volver a la sala del mundo sin completar; `R` reinicia.
 
 ## Numbers
@@ -38,7 +38,7 @@ El menú no es una lista: es un lugar caminable. Al acercarse a una puerta apare
 - Confirmar una puerta bloqueada sacude la puerta y muestra el requisito; no cambia de escena.
 - Una pulsación de confirmación no debe ejecutar también salto. Alejarse del pedestal cancela la pregunta sin cambiar la selección.
 - Los pedestales no deben separar ni sostener el cuerpo físico; solo suelo, techo y paredes de contención colisionan. El jugador no debe poder salir de la habitación.
-- Las habitaciones de puertas usan un fondo parallax de centro de control robótico futurista dentro de una nave: ventanales con estrellas/planetas al fondo, estructura del casco en capa media y mobiliario técnico variado en primer plano; las capas se desplazan sutilmente al caminar.
+- Las salas de puertas del Salón y de Mundo 2 conservan el fondo parallax de centro de control robótico futurista dentro de una nave: ventanales con estrellas/planetas al fondo, estructura del casco en capa media y mobiliario técnico variado en primer plano; las capas se desplazan sutilmente al caminar. La sala de Mundo 1 usa un jardín pastel diurno (colinas, árboles, arbustos y flores en parallax) y la de Mundo 3 un espacio profundo (nebulosa violeta/cian, planetas, asteroides y siluetas alienígenas), cada una con suelo, pedestales y bulkheads en su paleta (`world.roomTheme` + `getWorldVisuals(world.id)`); el Salón mantiene `SELECTOR_THEME`/`HALL_VISUALS` (D-036).
 - El cartel central debe tener fondo oscuro, borde neón animado y texto grande, no una línea amarilla pequeña.
 - El jugador sigue pudiendo moverse por las salas con teclado/gamepad/táctil (los botones táctiles de movimiento/salto funcionan; no hay botón de pausa en salas).
 
@@ -57,3 +57,5 @@ El menú no es una lista: es un lugar caminable. Al acercarse a una puerta apare
 - 2026-12-18: D-028: parallax del centro de control ampliado con vistas espaciales, soportes del casco y mobiliario técnico diverso; responde al movimiento del jugador.
 - 2026-12-18: D-029: tercer mundo en x=736, gated por ELEPHANT; tres puertas de mundo en el salón.
 - 2026-12-18: D-029: tercer mundo y cinco niveles nuevos; su puerta del salón se desbloquea al completar ELEPHANT.
+- 2026-12-22: D-035: música relajante propia en las 4 salas del selector con crossfade de 0,8 s y fade-out al entrar en un nivel.
+- 2026-12-22: D-036: fondo y paleta propios de las salas de Mundo 1 (jardín pastel) y Mundo 3 (galaxia); Salón y Mundo 2 conservan el centro de control y los assets legacy.

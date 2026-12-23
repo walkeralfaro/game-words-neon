@@ -118,6 +118,8 @@ export interface PlatformData {
   /** Size in tiles. */
   w: number;
   h: number;
+  /** Placement for wall bodies; physics and geometry stay identical to solid. */
+  role?: 'wall';
   kind?: PlatformKind;
   moveAxis?: 'x' | 'y';
   /** Travel distance in tiles for moving platforms. */
@@ -184,6 +186,26 @@ export interface BackgroundThemeData {
   showSky?: boolean;
   /** Outdoor themes show the procedural moon by default. */
   showMoon?: boolean;
+  /** Optional dithered sky gradient; defaults to the shared night stops. */
+  skyStops?: Array<[number, [number, number, number]]>;
+  /** Cache identifier for a custom sky gradient (required with skyStops). */
+  skyId?: string;
+  /** Atmospheric veil between parallax and playfield; defaults to 0x0a0620. */
+  hazeColor?: number;
+  hazeAlpha?: number;
+}
+
+/** Per-world key palette resolved by LevelBuilder and SelectorScene. */
+export interface WorldVisualTheme {
+  topVariants: readonly [string, string, string];
+  body: string;
+  wallBody: string;
+  oneway: string;
+  moving: string;
+  bulkhead: string;
+  solidGlow: number;
+  onewayGlow: number;
+  movingGlow: number;
 }
 
 export type WorldId = 'world1' | 'world2' | 'world3';
@@ -198,6 +220,8 @@ export interface WorldData {
   hallDoorX: number;
   levelIds: string[];
   theme: BackgroundThemeData;
+  /** Background for this world's selector room (hall uses SELECTOR_THEME). */
+  roomTheme: BackgroundThemeData;
 }
 
 export interface LevelData {

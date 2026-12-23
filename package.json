@@ -8,7 +8,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "verify:progression": "node scripts/verify-progression.mjs",
-    "verify:mobile-gate": "node scripts/verify-mobile-gate.mjs"
+    "verify:mobile-gate": "node scripts/verify-mobile-gate.mjs",
+    "verify:audio": "node scripts/verify-audio.mjs",
+    "verify:world-visuals": "node scripts/verify-world-visuals.mjs"
   },
   "devDependencies": {
     "typescript": "~7.0.2",

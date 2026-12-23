@@ -29,11 +29,11 @@ const SKY_BANDS = 9;
 const SKY_LOW_W = VIEW_WIDTH / 2;
 const SKY_LOW_H = VIEW_HEIGHT / 2;
 
-function sampleSky(t: number): [number, number, number] {
+function sampleSky(t: number, stops: Array<[number, [number, number, number]]>): [number, number, number] {
   const clamped = Phaser.Math.Clamp(t, 0, 1);
-  for (let i = 1; i < SKY_STOPS.length; i++) {
-    const [t1, c1] = SKY_STOPS[i];
-    const [t0, c0] = SKY_STOPS[i - 1];
+  for (let i = 1; i < stops.length; i++) {
+    const [t1, c1] = stops[i];
+    const [t0, c0] = stops[i - 1];
     if (clamped <= t1) {
       const k = (clamped - t0) / (t1 - t0);
       return [
@@ -43,11 +43,11 @@ function sampleSky(t: number): [number, number, number] {
       ];
     }
   }
-  return SKY_STOPS[SKY_STOPS.length - 1][1];
+  return stops[stops.length - 1][1];
 }
 
-function ensureSkyTexture(scene: Phaser.Scene, skyColor: number): string {
-  const key = `bg-sky-${skyColor.toString(16)}`;
+function ensureSkyTexture(scene: Phaser.Scene, theme: BackgroundThemeData): string {
+  const key = `bg-sky-${theme.skyId ?? theme.skyColor.toString(16)}`;
   if (scene.textures.exists(key)) {
     return key;
   }
@@ -58,9 +58,10 @@ function ensureSkyTexture(scene: Phaser.Scene, skyColor: number): string {
   const ctx = tex.context;
   const image = ctx.createImageData(SKY_LOW_W, SKY_LOW_H);
   const data = image.data;
+  const stops = theme.skyStops ?? SKY_STOPS;
   const bandColors: Array<[number, number, number]> = [];
   for (let i = 0; i < SKY_BANDS; i++) {
-    bandColors.push(sampleSky(i / (SKY_BANDS - 1)));
+    bandColors.push(sampleSky(i / (SKY_BANDS - 1), stops));
   }
   let p = 0;
   for (let y = 0; y < SKY_LOW_H; y++) {
@@ -99,7 +100,7 @@ export class ParallaxBackground {
       .setDepth(-31);
 
     if (theme.showSky !== false) {
-      const skyKey = ensureSkyTexture(scene, theme.skyColor);
+      const skyKey = ensureSkyTexture(scene, theme);
       if (scene.textures.exists(skyKey)) {
         const sky = scene.add.image(0, 0, skyKey)
           .setOrigin(0, 0)
@@ -132,9 +133,9 @@ export class ParallaxBackground {
 
     // Atmospheric haze between the parallax and the playfield: pushes the
     // background back so bright platforms, character and letters read as the
-    // foreground layer.
+    // foreground layer. World themes can tune colour and strength.
     scene.add
-      .rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x0a0620, 0.28)
+      .rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, theme.hazeColor ?? 0x0a0620, theme.hazeAlpha ?? 0.28)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(-11);

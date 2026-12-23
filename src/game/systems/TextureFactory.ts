@@ -29,6 +29,51 @@ function bake(
 }
 
 /**
+ * Dissolves the bottom rows of a baked parallax layer into an ordered-dither
+ * fade. Background layers otherwise end on a hard horizontal edge in pits
+ * where the screen shows below the landscape horizon; fading them lets the
+ * layer behind (or the sky gradient) show through in pixel-art steps.
+ */
+function fadeTextureBottom(scene: Phaser.Scene, key: string, rows: number): void {
+  if (!scene.textures || typeof scene.textures.get !== 'function' || !scene.textures.exists(key)) {
+    return;
+  }
+  const source = scene.textures.get(key).getSourceImage();
+  if (typeof HTMLCanvasElement === 'undefined' || !(source instanceof HTMLCanvasElement)) {
+    return;
+  }
+  const ctx = source.getContext('2d');
+  if (!ctx) {
+    return;
+  }
+  const w = source.width;
+  const h = source.height;
+  const fadeRows = Math.min(rows, h);
+  const image = ctx.getImageData(0, 0, w, h);
+  const d = image.data;
+  for (let y = h - fadeRows; y < h; y++) {
+    const progress = (y - (h - fadeRows)) / fadeRows;
+    for (let x = 0; x < w; x++) {
+      // 2× baked art: use the low-res pixel grid so the dither cells match the
+      // sky's checker dithering and stay periodic across the 1024px tile.
+      const threshold = (BAYER4[(y >> 1) & 3][(x >> 1) & 3] + 0.5) / 16;
+      if (threshold >= 1 - progress) {
+        d[(y * w + x) * 4 + 3] = 0;
+      }
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  (scene.textures.get(key) as unknown as Phaser.Textures.CanvasTexture).refresh();
+}
+
+const BAYER4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
+
+/**
  * Adds a crisp 1px silhouette outline around every opaque pixel of an already
  * baked texture (used on character frames so they read against the dark
  * parallax background without changing the art or the collision box).
@@ -78,6 +123,20 @@ function addOutline(scene: Phaser.Scene, key: string, color: number): void {
 
 function rect(g: Phaser.GameObjects.Graphics, color: number, x: number, y: number, w: number, h: number): void {
   g.fillStyle(color, 1);
+  g.fillRect(x, y, w, h);
+}
+
+/** Translucent pixel rectangle for glass/crystal and soft atmospheric shapes. */
+function rectA(
+  g: Phaser.GameObjects.Graphics,
+  color: number,
+  alpha: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
+  g.fillStyle(color, alpha);
   g.fillRect(x, y, w, h);
 }
 
@@ -190,6 +249,449 @@ function drawMovingPlatform(g: Phaser.GameObjects.Graphics): void {
   rect(g, CAP_CYAN_SHADE, 0, 6, 32, 2);
   rect(g, CAP_CYAN, 0, 1, 32, 5);
   rect(g, CAP_CYAN_HI, 0, 0, 32, 1);
+}
+
+// ---------------------------------------------------------------------------
+// World 1 · Mi Jardín: sunlit soil, light timber, stone and leafy grass.
+// ---------------------------------------------------------------------------
+const GA_INK = 0x26382b;
+const GA_GRASS_HI = 0xd8f3a6;
+const GA_GRASS = 0x8ed27d;
+const GA_GRASS_SHADE = 0x4f9b66;
+const GA_LEAF = 0x3f8458;
+const GA_LEAF_HI = 0x77c47a;
+const GA_SOIL = 0x9c6b4a;
+const GA_SOIL_HI = 0xbe895f;
+const GA_SOIL_SHADE = 0x7a4e36;
+const GA_SOIL_DEEP = 0x5a3828;
+const GA_WOOD = 0xc89a6a;
+const GA_WOOD_HI = 0xe6c08e;
+const GA_WOOD_SHADE = 0x9a6f4a;
+const GA_STONE = 0xd9c89f;
+const GA_STONE_HI = 0xf1e4c2;
+const GA_STONE_SHADE = 0xb29e78;
+const GA_MORTAR = 0x6b6450;
+const GA_MOSS = 0x5aa36b;
+const GA_MOSS_HI = 0x9bd88f;
+const GA_PINK = 0xf29bc0;
+const GA_PINK_HI = 0xffe0ee;
+const GA_YELLOW = 0xf7c95c;
+const GA_YELLOW_HI = 0xfff1b8;
+const GA_WHITE = 0xfff7e8;
+
+function drawFlower(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  color: number,
+  center: number,
+): void {
+  rect(g, GA_LEAF, x, y + 1, 1, 2);
+  rect(g, color, x - 1, y, 3, 1);
+  rect(g, color, x, y - 1, 1, 3);
+  rect(g, center, x, y, 1, 1);
+}
+
+function drawGardenCap(g: Phaser.GameObjects.Graphics, variant: number): void {
+  rect(g, GA_INK, 0, 8, 32, 1);
+  rect(g, GA_GRASS_SHADE, 0, 6, 32, 2);
+  rect(g, GA_GRASS, 0, 1, 32, 5);
+  rect(g, GA_GRASS_HI, 0, 0, 32, 1);
+  // Grass blades: calm, deterministic tufts by variant.
+  for (let i = 0; i < 5; i++) {
+    const x = Math.floor(hash(variant * 13.7 + i * 4.3) * 30);
+    rect(g, GA_GRASS_SHADE, x, 5, 1, 1);
+    rect(g, GA_GRASS_HI, (x + 11) % 30, 1, 2, 1);
+  }
+  if (variant === 0) {
+    drawFlower(g, 23, 3, GA_YELLOW, GA_YELLOW_HI);
+    rect(g, GA_LEAF, 5, 4, 2, 1);
+    rect(g, GA_LEAF_HI, 6, 3, 1, 1);
+  } else if (variant === 1) {
+    drawFlower(g, 8, 3, GA_PINK, GA_PINK_HI);
+    rect(g, GA_LEAF, 25, 4, 2, 1);
+    rect(g, GA_LEAF_HI, 24, 3, 1, 1);
+  } else {
+    drawFlower(g, 17, 3, GA_WHITE, GA_YELLOW_HI);
+    rect(g, GA_LEAF, 27, 4, 2, 1);
+  }
+}
+
+function drawGardenTop(g: Phaser.GameObjects.Graphics, variant: number): void {
+  rect(g, GA_SOIL, 0, 8, 32, 24);
+  rect(g, GA_SOIL_SHADE, 0, 8, 32, 2);
+  rect(g, GA_SOIL_HI, 0, 11, 32, 1);
+  rect(g, GA_SOIL_DEEP, 0, 30, 32, 2);
+  if (variant === 0) {
+    rect(g, GA_STONE_SHADE, 6, 20, 9, 7);
+    rect(g, GA_STONE, 5, 19, 9, 7);
+    rect(g, GA_STONE_HI, 5, 19, 7, 1);
+    rect(g, GA_STONE_HI, 5, 20, 2, 3);
+    rect(g, GA_WOOD_SHADE, 22, 13, 1, 9);
+    rect(g, GA_WOOD_HI, 23, 14, 5, 2);
+    rect(g, GA_SOIL_HI, 20, 25, 7, 2);
+  } else if (variant === 1) {
+    rect(g, GA_WOOD_SHADE, 3, 14, 16, 1);
+    rect(g, GA_WOOD_HI, 4, 16, 14, 2);
+    rect(g, GA_SOIL_SHADE, 6, 19, 11, 1);
+    rect(g, GA_STONE_SHADE, 21, 21, 7, 6);
+    rect(g, GA_STONE, 20, 20, 7, 6);
+    rect(g, GA_STONE_HI, 20, 20, 5, 1);
+    rect(g, GA_SOIL_HI, 4, 24, 9, 2);
+    rect(g, GA_SOIL_DEEP, 18, 28, 8, 1);
+  } else {
+    rect(g, GA_WOOD_SHADE, 13, 12, 1, 12);
+    rect(g, GA_WOOD_HI, 14, 14, 8, 2);
+    rect(g, GA_STONE_SHADE, 4, 17, 7, 6);
+    rect(g, GA_STONE, 3, 16, 7, 6);
+    rect(g, GA_STONE_HI, 3, 16, 5, 1);
+    rect(g, GA_SOIL_DEEP, 22, 16, 1, 7);
+    rect(g, GA_SOIL_DEEP, 23, 22, 5, 1);
+    rect(g, GA_SOIL_HI, 16, 25, 10, 2);
+  }
+  drawGardenCap(g, variant);
+}
+
+function drawGardenBody(g: Phaser.GameObjects.Graphics): void {
+  rect(g, GA_SOIL, 0, 0, 32, 32);
+  rect(g, GA_SOIL_SHADE, 0, 0, 32, 1);
+  rect(g, GA_SOIL_HI, 3, 4, 9, 2);
+  rect(g, GA_SOIL_SHADE, 18, 6, 9, 1);
+  rect(g, GA_SOIL_SHADE, 0, 15, 32, 1);
+  rect(g, GA_SOIL_HI, 11, 16, 11, 1);
+  rect(g, GA_SOIL_SHADE, 8, 23, 1, 6);
+  rect(g, GA_SOIL_DEEP, 0, 30, 32, 2);
+  rect(g, GA_STONE_SHADE, 21, 21, 6, 5);
+  rect(g, GA_STONE, 20, 20, 6, 5);
+  rect(g, GA_STONE_HI, 20, 20, 4, 1);
+}
+
+function drawGardenWallBody(g: Phaser.GameObjects.Graphics): void {
+  // Light stone blocks in running bond with moss and hanging ivy.
+  rect(g, GA_MORTAR, 0, 0, 32, 32);
+  rect(g, GA_STONE, 1, 1, 13, 8);
+  rect(g, GA_STONE_HI, 1, 1, 12, 1);
+  rect(g, GA_STONE_SHADE, 1, 8, 13, 1);
+  rect(g, GA_STONE, 16, 1, 15, 8);
+  rect(g, GA_STONE_HI, 16, 1, 13, 1);
+  rect(g, GA_STONE_SHADE, 16, 8, 15, 1);
+
+  rect(g, GA_STONE, 1, 11, 19, 9);
+  rect(g, GA_STONE_HI, 1, 11, 17, 1);
+  rect(g, GA_STONE_SHADE, 1, 19, 19, 1);
+  rect(g, GA_STONE, 22, 11, 9, 9);
+  rect(g, GA_STONE_HI, 22, 11, 7, 1);
+  rect(g, GA_STONE_SHADE, 22, 19, 9, 1);
+
+  rect(g, GA_STONE, 1, 22, 13, 8);
+  rect(g, GA_STONE_HI, 1, 22, 12, 1);
+  rect(g, GA_STONE_SHADE, 1, 29, 13, 1);
+  rect(g, GA_STONE, 16, 22, 15, 8);
+  rect(g, GA_STONE_HI, 16, 22, 13, 1);
+  rect(g, GA_STONE_SHADE, 16, 29, 15, 1);
+
+  // Moss in the mortar and an ivy vine trailing down the right side.
+  rect(g, GA_MOSS, 13, 9, 4, 2);
+  rect(g, GA_MOSS_HI, 14, 9, 2, 1);
+  rect(g, GA_MOSS, 2, 9, 5, 1);
+  rect(g, GA_MOSS, 23, 20, 5, 2);
+  rect(g, GA_MOSS_HI, 24, 20, 2, 1);
+  rect(g, GA_LEAF, 24, 3, 2, 12);
+  rect(g, GA_LEAF_HI, 24, 3, 1, 4);
+  rect(g, GA_MOSS, 26, 6, 3, 2);
+  rect(g, GA_MOSS_HI, 27, 6, 2, 1);
+  rect(g, GA_MOSS, 21, 11, 3, 2);
+  rect(g, GA_LEAF_HI, 22, 11, 2, 1);
+  rect(g, GA_MOSS, 25, 15, 3, 2);
+  rect(g, GA_MOSS_HI, 26, 15, 2, 1);
+  rect(g, GA_LEAF, 12, 25, 3, 2);
+  rect(g, GA_LEAF_HI, 12, 25, 2, 1);
+}
+
+function drawGardenOnewayTop(g: Phaser.GameObjects.Graphics): void {
+  // Floating leaf-topped timber plank (transparent beneath).
+  rect(g, GA_GRASS_HI, 0, 0, 32, 1);
+  rect(g, GA_GRASS, 0, 1, 32, 4);
+  rect(g, GA_GRASS_SHADE, 0, 5, 32, 2);
+  rect(g, GA_INK, 0, 7, 32, 1);
+  rect(g, GA_WOOD, 0, 8, 32, 5);
+  rect(g, GA_WOOD_HI, 2, 9, 10, 1);
+  rect(g, GA_WOOD_HI, 17, 11, 9, 1);
+  rect(g, GA_WOOD_SHADE, 12, 9, 1, 4);
+  rect(g, GA_WOOD_SHADE, 25, 8, 1, 5);
+  rect(g, GA_WOOD_SHADE, 0, 13, 32, 1);
+  rect(g, GA_INK, 0, 14, 32, 1);
+  // Leaf fringe and a dangling vine.
+  rect(g, GA_LEAF_HI, 4, 2, 5, 1);
+  rect(g, GA_LEAF, 21, 3, 5, 1);
+  rect(g, GA_LEAF, 6, 15, 2, 3);
+  rect(g, GA_LEAF_HI, 6, 15, 1, 2);
+  rect(g, GA_LEAF, 7, 18, 1, 2);
+  rect(g, GA_LEAF, 23, 15, 3, 2);
+  rect(g, GA_LEAF_HI, 23, 15, 2, 1);
+  rect(g, GA_MOSS, 14, 6, 2, 1);
+}
+
+function drawGardenMoving(g: Phaser.GameObjects.Graphics): void {
+  // Timber lift with trailing vines and a blossom, still capped like ground.
+  rect(g, GA_WOOD, 0, 8, 32, 24);
+  rect(g, GA_WOOD_SHADE, 0, 8, 32, 2);
+  rect(g, GA_WOOD_HI, 3, 12, 12, 2);
+  rect(g, GA_WOOD_SHADE, 16, 11, 1, 9);
+  rect(g, GA_WOOD_SHADE, 8, 20, 1, 8);
+  rect(g, GA_WOOD_HI, 17, 18, 10, 2);
+  rect(g, GA_WOOD_SHADE, 0, 24, 32, 1);
+  rect(g, GA_SOIL_DEEP, 0, 30, 32, 2);
+  // Vine and leaves along the body.
+  rect(g, GA_LEAF, 13, 10, 2, 14);
+  rect(g, GA_LEAF, 9, 14, 4, 2);
+  rect(g, GA_LEAF_HI, 9, 14, 3, 1);
+  rect(g, GA_MOSS, 15, 19, 4, 2);
+  rect(g, GA_MOSS_HI, 16, 19, 2, 1);
+  rect(g, GA_LEAF, 26, 13, 3, 2);
+  rect(g, GA_LEAF_HI, 26, 13, 2, 1);
+  drawFlower(g, 22, 22, GA_YELLOW, GA_YELLOW_HI);
+  drawFlower(g, 6, 21, GA_PINK, GA_PINK_HI);
+  drawGardenCap(g, 1);
+}
+
+function drawGardenBulkhead(g: Phaser.GameObjects.Graphics): void {
+  // Garden room bulkhead: framed stone blocks with moss and ivy.
+  rect(g, GA_INK, 0, 0, 32, 32);
+  rect(g, GA_STONE_SHADE, 1, 1, 30, 30);
+  rect(g, GA_STONE, 2, 2, 28, 28);
+  rect(g, GA_STONE_HI, 2, 2, 27, 1);
+  rect(g, GA_MORTAR, 2, 14, 28, 1);
+  rect(g, GA_MORTAR, 15, 2, 1, 12);
+  rect(g, GA_MORTAR, 15, 15, 1, 15);
+  rect(g, GA_MORTAR, 7, 15, 1, 15);
+  rect(g, GA_STONE_HI, 3, 4, 11, 1);
+  rect(g, GA_STONE_HI, 17, 4, 11, 1);
+  rect(g, GA_STONE_SHADE, 2, 28, 28, 2);
+  rect(g, GA_STONE_HI, 3, 17, 3, 1);
+  rect(g, GA_STONE_HI, 16, 17, 3, 1);
+  rect(g, GA_MOSS, 4, 13, 9, 2);
+  rect(g, GA_MOSS_HI, 6, 13, 4, 1);
+  rect(g, GA_LEAF, 23, 4, 2, 11);
+  rect(g, GA_LEAF_HI, 23, 4, 1, 4);
+  rect(g, GA_MOSS, 25, 8, 4, 2);
+  rect(g, GA_MOSS_HI, 26, 8, 2, 1);
+  rect(g, GA_MOSS, 20, 13, 4, 2);
+  rect(g, GA_LEAF_HI, 21, 13, 2, 1);
+  rect(g, GA_MOSS, 8, 27, 5, 2);
+  rect(g, GA_MOSS_HI, 9, 27, 2, 1);
+}
+
+// ---------------------------------------------------------------------------
+// World 3 · Galaxia Peligrosa: dark alloy, ribbed hulls and glowing crystal.
+// ---------------------------------------------------------------------------
+const GX_INK = 0x080a1c;
+const GX_METAL = 0x1d2448;
+const GX_METAL_HI = 0x303b6a;
+const GX_METAL_SHADE = 0x121634;
+const GX_METAL_DEEP = 0x0b0e24;
+const GX_RIB = 0x3d4a86;
+const GX_RIB_HI = 0x6678bd;
+const GX_CYAN = 0x38e8ff;
+const GX_CYAN_HI = 0xc8fbff;
+const GX_CYAN_SHADE = 0x1782a8;
+const GX_VIOLET = 0x8b6cff;
+const GX_VIOLET_HI = 0xd8c9ff;
+const GX_VIOLET_SHADE = 0x4b35ae;
+const GX_ENERGY = 0x62ffd0;
+
+function drawCrystal(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  color: number,
+  hi: number,
+  shade: number,
+): void {
+  // 5px-wide, 9px-tall tapered crystal with tip at (x, y).
+  rect(g, shade, x - 2, y + 3, 5, 6);
+  rect(g, color, x - 2, y + 2, 5, 4);
+  rect(g, color, x - 1, y + 1, 3, 1);
+  rect(g, color, x, y, 1, 1);
+  rect(g, hi, x - 1, y + 1, 1, 5);
+  rect(g, hi, x - 2, y + 2, 1, 2);
+}
+
+function drawGalaxyCap(g: Phaser.GameObjects.Graphics, variant: number): void {
+  rect(g, GX_INK, 0, 8, 32, 1);
+  rect(g, GX_VIOLET_SHADE, 0, 6, 32, 2);
+  rect(g, GX_VIOLET, 0, 4, 32, 2);
+  rect(g, GX_CYAN_SHADE, 0, 3, 32, 1);
+  rect(g, GX_CYAN, 0, 1, 32, 2);
+  rect(g, GX_CYAN_HI, 0, 0, 32, 1);
+  if (variant === 0) {
+    rect(g, GX_VIOLET_HI, 5, 2, 3, 3);
+    rect(g, GX_METAL_SHADE, 13, 1, 1, 5);
+    rect(g, GX_VIOLET_HI, 25, 2, 3, 2);
+  } else if (variant === 1) {
+    rect(g, GX_METAL_SHADE, 9, 1, 1, 5);
+    rect(g, GX_METAL_SHADE, 22, 1, 1, 5);
+    rect(g, GX_VIOLET_HI, 14, 2, 2, 3);
+    rect(g, GX_CYAN_HI, 28, 2, 2, 2);
+  } else {
+    rect(g, GX_METAL_SHADE, 16, 1, 1, 5);
+    rect(g, GX_VIOLET_HI, 3, 2, 2, 3);
+    rect(g, GX_VIOLET_HI, 20, 2, 3, 2);
+    rect(g, GX_CYAN_HI, 27, 2, 2, 2);
+  }
+}
+
+function drawGalaxyTop(g: Phaser.GameObjects.Graphics, variant: number): void {
+  rect(g, GX_METAL, 0, 8, 32, 24);
+  rect(g, GX_METAL_SHADE, 0, 8, 32, 2);
+  rect(g, GX_METAL_DEEP, 0, 30, 32, 2);
+  if (variant === 0) {
+    rect(g, GX_METAL_DEEP, 15, 10, 1, 20);
+    rect(g, GX_METAL_HI, 4, 12, 8, 5);
+    rect(g, GX_RIB, 5, 13, 2, 2);
+    rect(g, GX_CYAN, 23, 15, 4, 2);
+    rect(g, GX_CYAN_HI, 24, 15, 2, 1);
+    rect(g, GX_METAL_DEEP, 6, 24, 20, 1);
+  } else if (variant === 1) {
+    rect(g, GX_METAL_DEEP, 0, 13, 32, 1);
+    rect(g, GX_METAL_DEEP, 10, 9, 1, 5);
+    rect(g, GX_METAL_HI, 4, 16, 9, 6);
+    rect(g, GX_RIB, 5, 17, 2, 2);
+    rect(g, GX_VIOLET, 20, 17, 4, 2);
+    rect(g, GX_VIOLET_HI, 21, 17, 2, 1);
+    rect(g, GX_METAL_DEEP, 18, 23, 11, 1);
+  } else {
+    rect(g, GX_METAL_DEEP, 0, 22, 32, 1);
+    rect(g, GX_METAL_HI, 18, 23, 10, 4);
+    rect(g, GX_METAL_DEEP, 5, 11, 1, 8);
+    rect(g, GX_VIOLET, 23, 24, 2, 2);
+    rect(g, GX_RIB_HI, 20, 24, 2, 2);
+  }
+  drawGalaxyCap(g, variant);
+}
+function drawGalaxyBody(g: Phaser.GameObjects.Graphics): void {
+  rect(g, GX_METAL, 0, 0, 32, 32);
+  rect(g, GX_METAL_SHADE, 0, 0, 32, 2);
+  rect(g, GX_METAL_HI, 2, 4, 12, 6);
+  rect(g, GX_METAL_HI, 18, 18, 11, 8);
+  rect(g, GX_METAL_DEEP, 0, 13, 32, 1);
+  rect(g, GX_METAL_DEEP, 15, 2, 1, 11);
+  rect(g, GX_METAL_DEEP, 8, 14, 1, 18);
+  rect(g, GX_METAL_DEEP, 23, 14, 1, 18);
+  rect(g, GX_METAL_DEEP, 0, 30, 32, 2);
+  rect(g, GX_RIB, 4, 6, 2, 2);
+  rect(g, GX_RIB_HI, 21, 21, 2, 2);
+  rect(g, GX_VIOLET_SHADE, 18, 4, 6, 2);
+}
+
+function drawGalaxyWallBody(g: Phaser.GameObjects.Graphics): void {
+  // Cosmic alloy wall: vertical structural ribs plus embedded crystals.
+  rect(g, GX_INK, 0, 0, 32, 32);
+  rect(g, GX_METAL_SHADE, 0, 0, 32, 32);
+  rect(g, GX_METAL, 2, 0, 9, 32);
+  rect(g, GX_METAL, 14, 0, 10, 32);
+  rect(g, GX_METAL, 27, 0, 5, 32);
+  // Vertical ribs.
+  for (const x of [3, 12, 24]) {
+    rect(g, GX_RIB, x, 0, 2, 32);
+    rect(g, GX_RIB_HI, x, 0, 1, 32);
+  }
+  // Horizontal braces.
+  rect(g, GX_METAL_DEEP, 0, 5, 32, 2);
+  rect(g, GX_METAL_HI, 0, 7, 32, 1);
+  rect(g, GX_METAL_DEEP, 0, 24, 32, 2);
+  rect(g, GX_METAL_HI, 0, 26, 32, 1);
+  rect(g, GX_METAL_DEEP, 6, 15, 18, 1);
+  // Embedded crystals seated in dark sockets.
+  rect(g, GX_METAL_DEEP, 14, 10, 9, 11);
+  drawCrystal(g, 18, 11, GX_CYAN, GX_CYAN_HI, GX_CYAN_SHADE);
+  rect(g, GX_METAL_DEEP, 7, 19, 5, 4);
+  rect(g, GX_VIOLET, 9, 20, 2, 2);
+  rect(g, GX_VIOLET_HI, 9, 20, 1, 1);
+  rect(g, GX_METAL_DEEP, 28, 9, 3, 4);
+  rect(g, GX_VIOLET, 29, 10, 2, 2);
+  rect(g, GX_VIOLET_HI, 29, 10, 1, 1);
+  // Small glowing rivets.
+  rect(g, GX_ENERGY, 4, 29, 1, 1);
+  rect(g, GX_CYAN, 15, 3, 1, 1);
+}
+
+function drawGalaxyOnewayTop(g: Phaser.GameObjects.Graphics): void {
+  // Translucent crystal shelf: luminous rim, faceted glass and hanging points.
+  rect(g, GX_CYAN_HI, 0, 0, 32, 1);
+  rect(g, GX_CYAN, 0, 1, 32, 3);
+  rect(g, GX_VIOLET, 0, 4, 32, 3);
+  rectA(g, GX_VIOLET_SHADE, 0.92, 0, 7, 32, 3);
+  rectA(g, GX_CYAN_SHADE, 0.72, 0, 10, 32, 3);
+  rect(g, GX_VIOLET_SHADE, 0, 13, 32, 1);
+  // Facet highlights.
+  rectA(g, GX_CYAN_HI, 0.5, 4, 3, 2, 8);
+  rectA(g, GX_CYAN_HI, 0.42, 13, 4, 1, 8);
+  rectA(g, GX_CYAN_HI, 0.42, 21, 3, 2, 9);
+  rectA(g, GX_VIOLET_HI, 0.55, 28, 4, 1, 7);
+  // Hanging crystal tips.
+  rectA(g, GX_CYAN, 0.85, 5, 14, 4, 2);
+  rectA(g, GX_CYAN, 0.7, 6, 16, 2, 2);
+  rectA(g, GX_CYAN, 0.55, 7, 18, 1, 1);
+  rectA(g, GX_VIOLET, 0.85, 21, 14, 4, 2);
+  rectA(g, GX_VIOLET, 0.7, 22, 16, 2, 3);
+  rectA(g, GX_VIOLET, 0.55, 23, 19, 1, 1);
+  rectA(g, GX_VIOLET_HI, 0.8, 14, 12, 2, 2);
+}
+
+function drawGalaxyMoving(g: Phaser.GameObjects.Graphics): void {
+  // Alloy lift with three glowing energy cells and a thruster underside.
+  rect(g, GX_METAL, 0, 8, 32, 24);
+  rect(g, GX_METAL_SHADE, 0, 8, 32, 2);
+  rect(g, GX_METAL_DEEP, 0, 11, 32, 1);
+  rect(g, GX_METAL_DEEP, 0, 24, 32, 1);
+  rect(g, GX_METAL_HI, 2, 12, 8, 2);
+  rect(g, GX_METAL_HI, 22, 12, 8, 2);
+  // Energy cells.
+  rect(g, GX_METAL_DEEP, 4, 14, 7, 8);
+  rect(g, GX_METAL_DEEP, 13, 14, 7, 8);
+  rect(g, GX_METAL_DEEP, 22, 14, 7, 8);
+  rect(g, GX_CYAN, 5, 15, 5, 6);
+  rect(g, GX_CYAN_HI, 6, 16, 2, 2);
+  rect(g, GX_VIOLET, 14, 15, 5, 6);
+  rect(g, GX_VIOLET_HI, 15, 16, 2, 2);
+  rect(g, GX_ENERGY, 23, 15, 5, 6);
+  rect(g, GX_CYAN_HI, 24, 16, 2, 2);
+  // Thruster glow on the underside.
+  rect(g, GX_CYAN_SHADE, 0, 27, 32, 2);
+  rect(g, GX_CYAN, 4, 29, 8, 2);
+  rect(g, GX_VIOLET, 13, 29, 6, 2);
+  rect(g, GX_CYAN, 20, 29, 8, 2);
+  rect(g, GX_CYAN_HI, 6, 28, 3, 1);
+  rect(g, GX_CYAN_HI, 22, 28, 3, 1);
+  rect(g, GX_METAL_DEEP, 0, 31, 32, 1);
+  drawGalaxyCap(g, 2);
+}
+
+function drawGalaxyBulkhead(g: Phaser.GameObjects.Graphics): void {
+  // Galaxy room bulkhead: ribbed alloy frame around a crystal core.
+  rect(g, GX_INK, 0, 0, 32, 32);
+  rect(g, GX_METAL_SHADE, 1, 1, 30, 30);
+  rect(g, GX_METAL, 3, 3, 26, 26);
+  rect(g, GX_METAL_HI, 3, 3, 26, 1);
+  rect(g, GX_RIB, 5, 4, 2, 24);
+  rect(g, GX_RIB_HI, 5, 4, 1, 24);
+  rect(g, GX_RIB, 25, 4, 2, 24);
+  rect(g, GX_RIB_HI, 25, 4, 1, 24);
+  rect(g, GX_METAL_DEEP, 7, 8, 18, 2);
+  rect(g, GX_METAL_HI, 7, 10, 18, 1);
+  rect(g, GX_METAL_DEEP, 7, 23, 18, 2);
+  rect(g, GX_METAL_HI, 7, 25, 18, 1);
+  rect(g, GX_METAL_DEEP, 9, 6, 14, 20);
+  rectA(g, GX_VIOLET_SHADE, 0.5, 10, 7, 12, 18);
+  rectA(g, GX_CYAN_SHADE, 0.4, 11, 7, 4, 18);
+  drawCrystal(g, 16, 9, GX_CYAN, GX_CYAN_HI, GX_CYAN_SHADE);
+  rect(g, GX_VIOLET, 11, 19, 2, 3);
+  rect(g, GX_VIOLET_HI, 11, 19, 1, 1);
+  rect(g, GX_VIOLET, 20, 15, 2, 4);
+  rect(g, GX_VIOLET_HI, 20, 15, 1, 2);
+  rect(g, GX_ENERGY, 8, 14, 1, 2);
+  rect(g, GX_ENERGY, 23, 20, 1, 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -1100,14 +1602,14 @@ function drawFarBackground(g: Phaser.GameObjects.Graphics): void {
   const windowColors = [0x2a446e, 0x4a3a62, 0x6a5638, 0x6a3450];
 
   const back: Array<[number, number, number]> = [
-    [0, 34, 62], [38, 28, 84], [70, 38, 56], [112, 26, 96], [142, 40, 70],
+    [4, 34, 62], [38, 28, 84], [70, 38, 56], [112, 26, 96], [142, 40, 70],
     [186, 30, 108], [220, 26, 80], [282, 30, 92], [316, 36, 64], [356, 28, 102],
     [388, 38, 78], [430, 30, 68], [464, 44, 88],
   ];
   const front: Array<[number, number, number, number]> = [
     [10, 42, 48, 1.3], [58, 36, 66, 2.7], [100, 48, 40, 3.1], [154, 40, 58, 4.9],
     [200, 34, 74, 5.3], [296, 44, 52, 6.1], [346, 40, 70, 7.7], [394, 36, 46, 8.3],
-    [436, 52, 60, 9.1], [490, 30, 50, 10.7],
+    [434, 52, 60, 9.1], [490, 16, 50, 10.7],
   ];
 
   // Back silhouette: flat dark towers, no windows (calm depth).
@@ -1151,8 +1653,8 @@ function drawNearBackground(g: Phaser.GameObjects.Graphics): void {
   const roofColor = 0x08061a;
   const edgeColor = 0x1b1740;
   const roofs: Array<[number, number, number]> = [
-    [0, 58, 46], [66, 48, 32], [122, 66, 52], [196, 52, 36],
-    [256, 64, 48], [328, 50, 32], [386, 58, 44], [452, 60, 54],
+    [4, 54, 46], [66, 48, 32], [122, 66, 52], [196, 52, 36],
+    [256, 64, 48], [328, 50, 32], [386, 58, 44], [448, 54, 54],
   ];
   for (const [x, w, h] of roofs) {
     const top = baseY - h;
@@ -1370,6 +1872,307 @@ function drawRoomBulkhead(g: Phaser.GameObjects.Graphics): void {
   rect(g, 0x307983, 23, 20, 2, 2);
 }
 
+// ---------------------------------------------------------------------------
+// Backgrounds: World 1 garden layers and World 3 galaxy layers (512 low-res
+// wide, tileable horizontally through period waves and safe margins).
+// ---------------------------------------------------------------------------
+function drawCloud(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number): void {
+  const shade = 0xdcefe2;
+  const body = 0xfbf8e8;
+  const hi = 0xffffff;
+  pixelCircle(g, cx, cy + 3, r, shade);
+  pixelCircle(g, cx, cy, r, body);
+  pixelCircle(g, cx - Math.round(r * 0.8), cy + 4, Math.round(r * 0.65), body);
+  pixelCircle(g, cx + Math.round(r * 0.85), cy + 5, Math.round(r * 0.6), body);
+  pixelCircle(g, cx - Math.round(r * 0.25), cy - Math.round(r * 0.25), Math.round(r * 0.5), hi);
+  rect(g, shade, cx - r, cy + r - 2, r * 2, 2);
+}
+
+function drawHillBand(
+  g: Phaser.GameObjects.Graphics,
+  color: number,
+  baseY: number,
+  amp: number,
+  freq1: number,
+  phase1: number,
+  freq2: number,
+  phase2: number,
+  bottom: number,
+): void {
+  for (let x = 0; x < 512; x++) {
+    const a = ((x / 512) * Math.PI * 2);
+    const y = Math.round(
+      baseY - amp * Math.sin(a * freq1 + phase1) - amp * 0.38 * Math.sin(a * freq2 + phase2),
+    );
+    rect(g, color, x, y, 1, bottom - y);
+  }
+}
+
+function drawGardenTree(g: Phaser.GameObjects.Graphics, x: number, r: number): void {
+  rect(g, 0x7a6147, x - 3, 128, 6, 52);
+  rect(g, 0x9a7d5c, x - 2, 128, 2, 44);
+  rect(g, 0x5e4936, x + 1, 140, 2, 40);
+  pixelCircle(g, x, 116, r, 0x4f9b68);
+  pixelCircle(g, x - 2, 113, r - 3, 0x64b678);
+  pixelCircle(g, x - 6, 106, r - 8, 0x86cf8a);
+  pixelCircle(g, x + Math.floor(r * 0.55), 122, Math.floor(r * 0.6), 0x4f9b68);
+  pixelCircle(g, x - Math.floor(r * 0.55), 124, Math.floor(r * 0.55), 0x64b678);
+  pixelCircle(g, x - 7, 102, 4, 0xa5dfa0);
+}
+
+function drawGardenFar(g: Phaser.GameObjects.Graphics): void {
+  // Warm daytime clouds over soft distant hills.
+  drawCloud(g, 78, 42, 18);
+  drawCloud(g, 246, 30, 14);
+  drawCloud(g, 286, 38, 20);
+  drawCloud(g, 420, 50, 16);
+  drawHillBand(g, 0xbfdcd6, 132, 16, 2, 0.4, 3, 1.7, 180);
+  drawHillBand(g, 0xa8d3be, 148, 13, 3, 2.1, 2, 0.2, 180);
+  // Light patches to break up the far ridge gently.
+  for (let i = 0; i < 14; i++) {
+    const x = Math.floor(hash(i * 7.3 + 1.1) * 480) + 10;
+    const y = 146 + Math.floor(hash(i * 3.7 + 0.4) * 22);
+    rect(g, 0xc2e5cb, x, y, 6, 2);
+  }
+}
+
+function drawGardenMid(g: Phaser.GameObjects.Graphics): void {
+  drawHillBand(g, 0x8acb91, 138, 16, 2, 1.2, 4, 0.6, 180);
+  const trees: Array<[number, number]> = [
+    [38, 23], [108, 18], [182, 25], [252, 19], [322, 24], [398, 17], [466, 22],
+  ];
+  for (const [x, r] of trees) {
+    drawGardenTree(g, x, r);
+  }
+  drawHillBand(g, 0x67b27c, 160, 12, 3, 2.8, 2, 0.9, 180);
+  // Rounded shrubs along the bottom edge (kept inside horizontal margins).
+  for (let i = 0; i < 10; i++) {
+    const x = 26 + i * 51;
+    const r = 12 + Math.floor(hash(i * 5.1 + 2.2) * 6);
+    pixelCircle(g, x, 174, r, 0x4f9b68);
+    pixelCircle(g, x - 2, 172, r - 4, 0x6cba7c);
+    pixelCircle(g, x - 4, 168, 3, 0x8cd58c);
+  }
+}
+
+function drawGardenNear(g: Phaser.GameObjects.Graphics): void {
+  // Playful foreground hedge with pastel blossoms; darkness stays moderate so
+  // the bright platforms and characters still pop in front.
+  rect(g, 0x357d59, 0, 82, 512, 28);
+  const clumps: Array<[number, number]> = [
+    [26, 22], [80, 28], [142, 21], [198, 27], [262, 23], [320, 29],
+    [382, 22], [438, 26], [488, 20],
+  ];
+  for (const [x, r] of clumps) {
+    pixelCircle(g, x, 108, r, 0x357d59);
+  }
+  for (const [x, r] of clumps) {
+    pixelCircle(g, x - 2, 102, r - 5, 0x438f66);
+    pixelCircle(g, x - 5, 94, Math.max(3, r - 13), 0x5cab78);
+  }
+  // Leaf highlights and flowers.
+  for (let i = 0; i < 12; i++) {
+    const x = 18 + i * 42;
+    const y = 78 + Math.floor(hash(i * 4.7 + 0.8) * 16);
+    rect(g, 0x7cc58b, x, y, 4, 2);
+    rect(g, 0x60ad7a, x + 5, y + 2, 3, 1);
+  }
+  const flowers: Array<[number, number, number, number]> = [
+    [45, 82, GA_PINK, GA_PINK_HI],
+    [112, 86, GA_YELLOW, GA_YELLOW_HI],
+    [170, 80, GA_WHITE, GA_YELLOW_HI],
+    [236, 88, GA_PINK, GA_PINK_HI],
+    [298, 82, GA_YELLOW, GA_YELLOW_HI],
+    [356, 86, GA_WHITE, GA_YELLOW_HI],
+    [420, 80, GA_PINK, GA_PINK_HI],
+    [472, 88, GA_YELLOW, GA_YELLOW_HI],
+  ];
+  for (const [x, y, color, center] of flowers) {
+    drawFlower(g, x, y, color, center);
+  }
+}
+
+function drawSoftNebula(
+  g: Phaser.GameObjects.Graphics,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  color: number,
+  alpha: number,
+): void {
+  for (let dy = -ry; dy <= ry; dy++) {
+    const k = 1 - (dy * dy) / (ry * ry);
+    if (k <= 0) {
+      continue;
+    }
+    const half = Math.round(rx * Math.sqrt(k));
+    rectA(g, color, alpha * (0.45 + 0.55 * k), cx - half, cy + dy, half * 2, 1);
+  }
+}
+
+function drawGalaxyFar(g: Phaser.GameObjects.Graphics): void {
+  // Distant nebula veils, scattered stars and two planets.
+  drawSoftNebula(g, 140, 86, 120, 46, 0x6d55d8, 0.2);
+  drawSoftNebula(g, 190, 108, 90, 34, 0x2b8fc4, 0.14);
+  drawSoftNebula(g, 376, 96, 124, 44, 0x7046c8, 0.18);
+  drawSoftNebula(g, 330, 124, 84, 30, 0x2a86b8, 0.13);
+
+  const starColors = [0x9fb4e8, 0xd8c9ff, 0x8ff3ff, 0xf2f4ff];
+  for (let i = 0; i < 64; i++) {
+    const x = 4 + Math.floor(hash(i * 3.9 + 0.7) * 504);
+    const y = 4 + Math.floor(hash(i * 5.7 + 2.1) * 172);
+    const big = i % 11 === 0;
+    const c = starColors[i % starColors.length];
+    if (big) {
+      rect(g, c, x - 2, y, 5, 1);
+      rect(g, c, x, y - 2, 1, 5);
+      rect(g, starColors[3], x, y, 1, 1);
+    } else {
+      rect(g, c, x, y, 1, 1);
+    }
+  }
+
+  // Small teal moon/planet on the left.
+  pixelCircle(g, 76, 46, 9, 0x2d6c82);
+  pixelCircle(g, 75, 44, 7, 0x3f8fa0);
+  pixelCircle(g, 72, 41, 3, 0x7fd6d6);
+  rect(g, 0x2d6c82, 69, 50, 12, 2);
+
+  // Ringed violet planet on the right (kept clear of the tiling edge).
+  const px = 410;
+  const py = 54;
+  // Back half of the rings.
+  rect(g, 0x4b7e98, px - 34, py + 1, 14, 2);
+  rect(g, 0x4b7e98, px + 20, py + 1, 14, 2);
+  rect(g, 0x7fc0d0, px - 30, py, 10, 1);
+  rect(g, 0x7fc0d0, px + 20, py, 10, 1);
+  // Planet body with banding and shadow crescent.
+  pixelCircle(g, px, py, 21, 0x35296f);
+  pixelCircle(g, px - 1, py - 1, 19, 0x5b4cb0);
+  pixelCircle(g, px - 5, py - 6, 12, 0x7a67cc);
+  rect(g, 0x493b95, px - 17, py + 3, 34, 3);
+  rect(g, 0x493b95, px - 13, py - 9, 28, 2);
+  rect(g, 0x493b95, px - 10, py + 10, 22, 2);
+  pixelCircle(g, px - 8, py - 8, 3, 0xb9a8ff);
+  // Front arc of the rings.
+  rect(g, 0x8ad8e2, px - 30, py + 6, 18, 2);
+  rect(g, 0x8ad8e2, px + 12, py + 6, 18, 2);
+  rect(g, 0x5a9eb2, px - 36, py + 8, 10, 1);
+  rect(g, 0x5a9eb2, px + 26, py + 8, 10, 1);
+}
+
+function drawAlienSpire(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  topY: number,
+  baseY: number,
+  w: number,
+  body: number,
+  rim: number,
+  accent: number,
+): void {
+  const steps = 6;
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const ww = Math.max(3, Math.round(w * (0.22 + 0.78 * t)));
+    const y0 = Math.round(topY + (baseY - topY) * t);
+    const y1 = Math.round(topY + (baseY - topY) * ((i + 1) / steps));
+    rect(g, body, x - Math.floor(ww / 2), y0, ww, y1 - y0);
+    rect(g, rim, x - Math.floor(ww / 2), y0, 2, y1 - y0);
+    rect(g, rim, x + Math.ceil(ww / 2) - 1, y0, 1, y1 - y0);
+  }
+  // Bulbous alien dome at the tip and a faint beacon.
+  pixelCircle(g, x, topY + 4, Math.max(3, Math.round(w * 0.16)), body);
+  rect(g, rim, x - 2, topY + 1, 3, 1);
+  if (w > 18) {
+    rect(g, accent, x + Math.floor(w * 0.12), topY + 14, 2, 2);
+    rect(g, accent, x - Math.floor(w * 0.2), topY + Math.round((baseY - topY) * 0.55), 2, 3);
+  }
+}
+
+function drawGalaxyAsteroid(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  r: number,
+  base: number,
+  shade: number,
+  hi: number,
+  ore: number,
+): void {
+  pixelCircle(g, x, y + 1, r, shade);
+  pixelCircle(g, x, y, r, base);
+  pixelCircle(g, x - Math.round(r * 0.3), y - Math.round(r * 0.3), Math.max(2, Math.round(r * 0.55)), hi);
+  rect(g, ore, x + Math.round(r * 0.25), y, 2, 2);
+  rect(g, shade, x - Math.round(r * 0.2), y + Math.round(r * 0.45), Math.max(2, r), 2);
+}
+
+function drawGalaxyMid(g: Phaser.GameObjects.Graphics): void {
+  // Alien rock silhouettes and floating asteroid debris.
+  drawHillBand(g, 0x171d4a, 130, 15, 3, 0.5, 1, 1.9, 180);
+  const spires: Array<[number, number, number, number]> = [
+    [56, 76, 16, 0], [140, 58, 20, 1], [222, 84, 14, 0],
+    [296, 66, 22, 1], [372, 82, 16, 0], [452, 62, 18, 1],
+  ];
+  for (const [x, top, w, flip] of spires) {
+    drawAlienSpire(g, x, top, 166, w, 0x1c2354, 0x333f82, flip ? 0x4e7fd0 : 0x6d55d8);
+  }
+  // Foreground ridge of the mid layer.
+  drawHillBand(g, 0x11163c, 150, 13, 2, 2.4, 5, 0.7, 180);
+  // Floating rocks.
+  drawGalaxyAsteroid(g, 86, 48, 12, 0x2c2d66, 0x1f2050, 0x474288, 0x3fa0b8);
+  drawGalaxyAsteroid(g, 312, 38, 8, 0x2c2d66, 0x1f2050, 0x474288, 0x8b6cff);
+  drawGalaxyAsteroid(g, 452, 74, 13, 0x2c2d66, 0x1f2050, 0x474288, 0x3fa0b8);
+  drawGalaxyAsteroid(g, 202, 34, 5, 0x25265c, 0x191a44, 0x3a3778, 0x6d55d8);
+  // Tiny violet/cyan lights on the ridge, kept low contrast.
+  for (let i = 0; i < 10; i++) {
+    const x = 30 + i * 49;
+    const y = 150 + Math.floor(hash(i * 2.9 + 1.4) * 16);
+    rect(g, i % 2 === 0 ? 0x3d6ea8 : 0x5b4aa0, x, y, 2, 2);
+  }
+}
+
+function drawGalaxyNear(g: Phaser.GameObjects.Graphics): void {
+  // Dark asteroid shelf with crystal outcrops framing the playfield.
+  const rock = 0x0a0c26;
+  const rim = 0x222a60;
+  rect(g, rock, 0, 78, 512, 32);
+  const lumps: Array<[number, number, number]> = [
+    [30, 94, 22], [96, 98, 26], [164, 90, 20], [232, 98, 24],
+    [300, 92, 22], [366, 100, 26], [432, 90, 21], [488, 96, 20],
+  ];
+  for (const [x, y, r] of lumps) {
+    pixelCircle(g, x, y, r, rock);
+  }
+  for (const [x, y, r] of lumps) {
+    rect(g, rim, x - r + 4, y - r + 1, Math.max(4, r), 2);
+    rect(g, 0x171e4a, x - r + 8, y - r + 3, Math.max(2, r - 4), 1);
+  }
+  // Crystal outcrops in muted dark-cyan and dark-violet so they stay behind
+  // the neon gameplay elements.
+  const crystals: Array<[number, number, number, boolean]> = [
+    [46, 64, 14, true], [118, 72, 18, false], [198, 68, 12, true],
+    [272, 66, 16, false], [344, 74, 18, true], [418, 64, 14, false], [478, 72, 16, true],
+  ];
+  for (const [x, y, h, cyan] of crystals) {
+    const c = cyan ? 0x24627a : 0x4a3a8e;
+    const hi = cyan ? 0x3f9bb0 : 0x7560c4;
+    const shade = cyan ? 0x163a52 : 0x2e2466;
+    // Tall tapered shard anchored in the rock.
+    rect(g, shade, x - 4, y + 4, 9, h);
+    rect(g, c, x - 4, y + 2, 8, h - 2);
+    rect(g, c, x - 2, y, 4, 2);
+    rect(g, hi, x - 3, y + 2, 1, h - 4);
+    rect(g, hi, x - 1, y, 1, 3);
+    rect(g, c, x + 5, y + 8, 4, h - 4);
+    rect(g, shade, x + 8, y + 10, 1, h - 6);
+  }
+  // Floating dark rocks.
+  drawGalaxyAsteroid(g, 130, 30, 8, 0x141a40, 0x0c1030, 0x242c62, 0x2e6a82);
+  drawGalaxyAsteroid(g, 412, 34, 10, 0x141a40, 0x0c1030, 0x242c62, 0x4a3a8e);
+}
+
 export function generateTextures(scene: Phaser.Scene): void {
   // World tiles (low-res grid x2 -> 64px tiles).
   bake(scene, 'room-bulkhead', 32, 32, drawRoomBulkhead, 2);
@@ -1380,6 +2183,24 @@ export function generateTextures(scene: Phaser.Scene): void {
   bake(scene, 'platform-top-oneway', 32, 32, drawPlatformOnewayTop, 2);
   bake(scene, 'platform-body', 32, 32, drawPlatformBody, 2);
   bake(scene, 'platform-moving', 32, 32, drawMovingPlatform, 2);
+  // World 1 garden tiles.
+  bake(scene, 'garden-platform-top-0', 32, 32, (g) => drawGardenTop(g, 0), 2);
+  bake(scene, 'garden-platform-top-1', 32, 32, (g) => drawGardenTop(g, 1), 2);
+  bake(scene, 'garden-platform-top-2', 32, 32, (g) => drawGardenTop(g, 2), 2);
+  bake(scene, 'garden-platform-body', 32, 32, drawGardenBody, 2);
+  bake(scene, 'garden-wall-body', 32, 32, drawGardenWallBody, 2);
+  bake(scene, 'garden-platform-top-oneway', 32, 32, drawGardenOnewayTop, 2);
+  bake(scene, 'garden-platform-moving', 32, 32, drawGardenMoving, 2);
+  bake(scene, 'garden-room-bulkhead', 32, 32, drawGardenBulkhead, 2);
+  // World 3 galaxy tiles.
+  bake(scene, 'galaxy-platform-top-0', 32, 32, (g) => drawGalaxyTop(g, 0), 2);
+  bake(scene, 'galaxy-platform-top-1', 32, 32, (g) => drawGalaxyTop(g, 1), 2);
+  bake(scene, 'galaxy-platform-top-2', 32, 32, (g) => drawGalaxyTop(g, 2), 2);
+  bake(scene, 'galaxy-platform-body', 32, 32, drawGalaxyBody, 2);
+  bake(scene, 'galaxy-wall-body', 32, 32, drawGalaxyWallBody, 2);
+  bake(scene, 'galaxy-platform-top-oneway', 32, 32, drawGalaxyOnewayTop, 2);
+  bake(scene, 'galaxy-platform-moving', 32, 32, drawGalaxyMoving, 2);
+  bake(scene, 'galaxy-room-bulkhead', 32, 32, drawGalaxyBulkhead, 2);
   bake(scene, 'spikes-0', 32, 24, (g) => drawSpikes(g, 0), 2);
   bake(scene, 'spikes-1', 32, 24, (g) => drawSpikes(g, 1), 2);
   bake(scene, 'spikes-2', 32, 24, (g) => drawSpikes(g, 2), 2);
@@ -1441,6 +2262,23 @@ export function generateTextures(scene: Phaser.Scene): void {
   bake(scene, 'bg-control-far', 512, 180, drawControlRoomFar, 2);
   bake(scene, 'bg-control-mid', 512, 180, drawControlRoomMid, 2);
   bake(scene, 'bg-control-near', 512, 180, drawControlRoomNear, 2);
+  bake(scene, 'bg-garden-far', 512, 180, drawGardenFar, 2);
+  bake(scene, 'bg-garden-mid', 512, 180, drawGardenMid, 2);
+  bake(scene, 'bg-garden-near', 512, 110, drawGardenNear, 2);
+  bake(scene, 'bg-galaxy-far', 512, 180, drawGalaxyFar, 2);
+  bake(scene, 'bg-galaxy-mid', 512, 180, drawGalaxyMid, 2);
+  bake(scene, 'bg-galaxy-near', 512, 110, drawGalaxyNear, 2);
+
+  // Level parallax horizons dissolve into the sky instead of ending on a hard
+  // horizontal line when the camera reveals the pit below the skyline. The
+  // control-room layers stay crisp because they are structural walls, not a
+  // horizon, and the rooms' floor always covers their lower edge.
+  for (const key of ['bg-garden-far', 'bg-garden-mid', 'bg-galaxy-far', 'bg-galaxy-mid', 'bg-far']) {
+    fadeTextureBottom(scene, key, 40);
+  }
+  for (const key of ['bg-garden-near', 'bg-galaxy-near', 'bg-near']) {
+    fadeTextureBottom(scene, key, 36);
+  }
 }
 
 /** Global idle/run/jump/fall/wall animations for the playable characters. */

@@ -3,11 +3,12 @@ import { CHARACTERS, getCharacter } from '../data/characters';
 import { LEVELS, getLevel } from '../data/levels';
 import { getWord } from '../data/words';
 import { SELECTOR_THEME, WORLDS, getWorld } from '../data/worlds';
-import type { CharacterData, InputSnapshot, LevelData, WorldData, WorldId } from '../types';
+import { HALL_VISUALS, getWorldVisuals } from '../data/worldVisuals';
+import type { CharacterData, InputSnapshot, LevelData, WorldData, WorldId, WorldVisualTheme } from '../types';
 import { Player } from '../objects/Player';
 import { CombinedInput } from '../systems/InputProvider';
 import { TouchControls } from '../systems/TouchControls';
-import { GameAudio } from '../systems/GameAudio';
+import { GameAudio, ROOM_MUSIC_BY_ROOM } from '../systems/GameAudio';
 import { ParallaxBackground } from '../systems/BackgroundFactory';
 import { RoomHud } from '../systems/RoomHud';
 import { JetpackExhaust } from '../systems/JetpackExhaust';
@@ -77,6 +78,7 @@ export class SelectorScene extends Phaser.Scene {
   private cannonJumpEffects!: CannonJumpEffects;
   private cannonJumpAimIndicator!: CannonJumpAimIndicator;
   private solids!: Phaser.Physics.Arcade.StaticGroup;
+  private visuals: WorldVisualTheme = HALL_VISUALS;
   private backgroundAnchor = { x: 0, y: 0 };
 
   private transitioning = false;
@@ -106,7 +108,8 @@ export class SelectorScene extends Phaser.Scene {
   create(): void {
     this.save = SaveStore.load();
     const world = this.mode === 'world' ? getWorld(this.worldId) : null;
-    const theme = SELECTOR_THEME;
+    const theme = world ? world.roomTheme : SELECTOR_THEME;
+    this.visuals = world ? getWorldVisuals(world.id) : HALL_VISUALS;
 
     this.physics.world.setBounds(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     this.physics.world.setBoundsCollision(true, true, true, false);
@@ -130,7 +133,9 @@ export class SelectorScene extends Phaser.Scene {
     this.cannonJumpAimIndicator = new CannonJumpAimIndicator(this);
     this.physics.add.collider(this.player, this.solids);
 
-    this.audio = new GameAudio(this);
+    this.audio = new GameAudio(this, {
+      roomMusic: ROOM_MUSIC_BY_ROOM[this.mode === 'world' ? this.worldId : 'hall'],
+    });
     this.audio.setIntensity(0);
     this.bindPlayerAudio();
     this.touchControls = new TouchControls(this);
@@ -257,7 +262,7 @@ export class SelectorScene extends Phaser.Scene {
       const tile = this.solids.create(
         (col + 0.5) * TILE_SIZE,
         TILE_SIZE / 2,
-        'room-bulkhead',
+        this.visuals.bulkhead,
       ) as Phaser.Physics.Arcade.Image;
       tile.setDepth(2).setVertexRoundMode('fullAuto');
     }
@@ -268,7 +273,7 @@ export class SelectorScene extends Phaser.Scene {
         const tile = this.solids.create(
           col === 0 ? TILE_SIZE / 4 : VIEW_WIDTH - TILE_SIZE / 4,
           (row + 0.5) * TILE_SIZE,
-          'room-bulkhead',
+          this.visuals.bulkhead,
         ) as Phaser.Physics.Arcade.Image;
         tile.setScale(0.5, 1).refreshBody().setDepth(2).setVertexRoundMode('fullAuto');
       }
@@ -276,10 +281,10 @@ export class SelectorScene extends Phaser.Scene {
   }
 
   private buildFloor(): void {
-    const topVariants = ['platform-top-0', 'platform-top-1', 'platform-top-2'];
+    const topVariants = this.visuals.topVariants;
     for (let row = FLOOR_ROW; row <= FLOOR_ROW + 1; row++) {
       for (let col = 0; col < VIEW_WIDTH / TILE_SIZE; col++) {
-        const key = row === FLOOR_ROW ? topVariants[col % topVariants.length] : 'platform-body';
+        const key = row === FLOOR_ROW ? topVariants[col % topVariants.length] : this.visuals.body;
         const img = this.solids.create(
           (col + 0.5) * TILE_SIZE,
           (row + 0.5) * TILE_SIZE,
@@ -295,7 +300,7 @@ export class SelectorScene extends Phaser.Scene {
       const img = this.add.image(
         (col + i + 0.5) * TILE_SIZE,
         (FLOOR_ROW - 1 + 0.5) * TILE_SIZE,
-        i === 0 ? 'platform-top-0' : 'platform-top-1',
+        this.visuals.topVariants[i],
       );
       img.setDepth(2).setVertexRoundMode('fullAuto');
     }

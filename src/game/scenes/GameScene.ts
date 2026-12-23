@@ -185,7 +185,7 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    this.audio = new GameAudio(this);
+    this.audio = new GameAudio(this, { worldId: level.worldId });
     this.bindPlayerFeedback();
 
     this.hud = new Hud(

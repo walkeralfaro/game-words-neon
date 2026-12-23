@@ -1,6 +1,6 @@
 # Selector de puertas: testing
 
-**Updated:** 2026-12-18 · [Design](design.md) · [Implementation](implementation.md)
+**Updated:** 2026-12-22 · [Design](design.md) · [Implementation](implementation.md)
 
 ## Acceptance criteria
 - [x] El fondo del centro de control muestra profundidad en tres capas y se desplaza al caminar sin errores de consola/red. *(Brave headless vía CDP, 1408×792, misma sesión autorizada: capturas antes/después en `/tmp/opencode/parallax-before.png` y `/tmp/opencode/parallax-final.png`; hall y movimiento horizontal.)*
@@ -12,6 +12,7 @@
 - [ ] Locked doors show their requirement only after confirming; they never transition.
 - [ ] Character pad asks before changing the selected character; confirm selects and saves, walking away leaves the existing character selected. Touch button reads ELEGIR; confirmation does not also jump.
 - [ ] Book TTS and hall exit require explicit confirmation; touch button reads LEER/SALIR.
+- [x] Las salas de Mundo 1 y Mundo 3 muestran su fondo, suelo, pedestales y bulkheads propios, y el Salón/Mundo 2 conservan el centro de control y los assets legacy; sin errores de consola. *(D-036: 3 sesiones de navegador autorizadas, una por mundo — sala `world1`/`world2`/`world3`, capturas `world1-room.png`, `world2-room.png`, `world3-room.png` en `/tmp/opencode/world-visuals/`; 0 errores/excepciones en las sesiones finales; `npm run verify:world-visuals` 442 checks + `npm run build`.)*
 - [x] World 2 unlock, HOUSE completion, save/reload, and the previous selector content were covered before D-019. *(browser session 2: screenshots `m2_08..m2_16`; interaction semantics themselves were not covered)*
 - [x] No browser launch for D-019: project instructions require explicit authorization, and the two previously authorized sessions were used during M2.
 - [x] Static wiring: `updateInteraction` focuses nearest overlap, consumes confirm jump, touch label and persistent HUD prompt are wired; enter-trigger implementation removed. *(source assertions + `npx tsc --noEmit` + `npm run build`; manual browser confirmation pending)*
@@ -33,3 +34,5 @@
 - 2026-12-18: D-020 makes pedestals non-colliding and adds the large center-screen action card; build passes, in-browser visual/collision test pending.
 - 2026-12-18: D-028 parallax verificable en la sesión autorizada (hall, jugador caminando, 0 errores); `npm run build` pasa.
 - 2026-12-18: D-029 adds the third world; automated checks verify 15 doors/levels and the ELEPHANT gate. Browser playtest remains unrequested.
+- 2026-12-22: D-036 room themes verified with `npm run verify:world-visuals` (442 checks), build/regression scripts and the 3 authorized browser sessions (one room + one representative level per world); World 2 and hall visuals preserved byte-for-byte.
+- 2026-12-22: D-038 parallax review included the Salón and all three world rooms in the single authorized browser session: 3 layers per room with distinct keys/alphas, far<mid<near horizontal factors, `tilePositionX`/`y` matching the scroll formula, sky 704×396×2 covering 1408×792 in garden/galaxy rooms, 0 console errors; horizon layers inside rooms now dissolve into the floor line with the shared bottom dither. (`/tmp/opencode/parallax-review/report.json`, 21 captures.)

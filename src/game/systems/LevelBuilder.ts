@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getWorldVisuals } from '../data/worldVisuals';
 import { TILE_SIZE, feetToPixel, tileCenter } from '../types';
 import type { LevelData, WordData } from '../types';
 import { ParallaxBackground } from './BackgroundFactory';
@@ -85,18 +86,20 @@ export function updateMovingPlatforms(platforms: Phaser.Physics.Arcade.Image[]):
  */
 export function buildLevel(scene: Phaser.Scene, level: LevelData, word: WordData): BuiltLevel {
   const background = new ParallaxBackground(scene, level.theme);
+  const visuals = getWorldVisuals(level.worldId);
 
   // Platforms ---------------------------------------------------------------
   const platforms = scene.physics.add.staticGroup();
   const onewayPlatforms = scene.physics.add.staticGroup();
   const movingPlatforms: Phaser.Physics.Arcade.Image[] = [];
 
-  const solidTopVariants = ['platform-top-0', 'platform-top-1', 'platform-top-2'];
   for (const p of level.platforms) {
     const w = p.w * TILE_SIZE;
     const h = p.h * TILE_SIZE;
     const cx = (p.x + p.w / 2) * TILE_SIZE;
     const cy = (p.y + p.h / 2) * TILE_SIZE;
+    const glowTint =
+      p.kind === 'oneway' ? visuals.onewayGlow : p.kind === 'moving' ? visuals.movingGlow : visuals.solidGlow;
 
     // Soft additive halo behind the platform: clearly separates the bright
     // foreground platforms from the muted parallax background (visual only,
@@ -104,7 +107,7 @@ export function buildLevel(scene: Phaser.Scene, level: LevelData, word: WordData
     const glow = scene.add
       .image(cx, cy, 'glow-soft')
       .setDisplaySize(w + 56, h + 56)
-      .setTint(p.kind === 'oneway' ? 0xff2e88 : 0x00e5ff)
+      .setTint(glowTint)
       .setAlpha(0.2)
       .setDepth(1)
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -117,7 +120,7 @@ export function buildLevel(scene: Phaser.Scene, level: LevelData, word: WordData
       // slow frame moves the tween several physics steps at once.
       const axis: 'x' | 'y' = p.moveAxis === 'y' ? 'y' : 'x';
       const speed = (p.moveSpeedTilesPerSecond ?? 2) * TILE_SIZE;
-      const img = scene.physics.add.image(cx, cy, 'platform-moving');
+      const img = scene.physics.add.image(cx, cy, visuals.moving);
       img.setDisplaySize(w, h).setImmovable(true);
       const movingBody = img.body as Phaser.Physics.Arcade.Body;
       movingBody.setAllowGravity(false);
@@ -148,11 +151,13 @@ export function buildLevel(scene: Phaser.Scene, level: LevelData, word: WordData
           const isTop = ty === p.y;
           let key: string;
           if (isOneway) {
-            key = 'platform-top-oneway';
+            key = visuals.oneway;
+          } else if (p.role === 'wall') {
+            key = visuals.wallBody;
           } else if (isTop) {
-            key = solidTopVariants[Math.abs(tx * 7 + ty * 13) % solidTopVariants.length];
+            key = visuals.topVariants[Math.abs(tx * 7 + ty * 13) % visuals.topVariants.length];
           } else {
-            key = 'platform-body';
+            key = visuals.body;
           }
           const img = group.create(
             (tx + 0.5) * TILE_SIZE,

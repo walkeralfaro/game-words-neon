@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import type { SfxKey } from './SynthAudio';
+import type { LevelMusicKey, RoomMusicKey, SfxKey } from './SynthAudio';
+import type { WorldId } from '../types';
 
 /**
  * Game audio front-end (GDD D-016, docs/features/audio/*):
@@ -16,9 +17,63 @@ import type { SfxKey } from './SynthAudio';
 const MUSIC_BASE_VOLUME = 0.36;
 const MUSIC_TENSION_VOLUME = 0.28;
 const MUSIC_DUCK_FACTOR = 0.4;
+/** Selection-room loops sit under the level mix as calm background. */
+const ROOM_MUSIC_VOLUME = 0.24;
+const ROOM_FADE_SECONDS = 0.8;
 const SFX_BASE_VOLUME = 0.62;
 const UI_BASE_VOLUME = 0.55;
 const MUTE_STORAGE_KEY = 'wordjump.audio.muted';
+
+export const ROOM_MUSIC_BY_ROOM = {
+  hall: 'music-room-hall',
+  world1: 'music-room-world1',
+  world2: 'music-room-world2',
+  world3: 'music-room-world3',
+} as const satisfies Record<string, RoomMusicKey>;
+
+export interface LevelMusicTracks {
+  base: LevelMusicKey;
+  tension: LevelMusicKey;
+}
+
+/** Adaptive level theme per world; World 2 keeps the legacy city loop keys. */
+export const LEVEL_MUSIC_BY_WORLD = {
+  world1: { base: 'music-level-world1-base', tension: 'music-level-world1-tension' },
+  world2: { base: 'music-base', tension: 'music-tension' },
+  world3: { base: 'music-level-world3-base', tension: 'music-level-world3-tension' },
+} as const satisfies Record<WorldId, LevelMusicTracks>;
+
+export interface GameAudioOptions {
+  /** Selection rooms: play a calm looping track instead of the level layers. */
+  roomMusic?: RoomMusicKey;
+  /** Level scenes: pick the adaptive base/tension pair for the level's world. */
+  worldId?: WorldId;
+}
+
+interface RoomTrack {
+  key: RoomMusicKey;
+  sound: Phaser.Sound.WebAudioSound;
+  mix: number;
+  appliedVolume: number;
+}
+
+interface RoomMusicState {
+  active: RoomTrack | null;
+  fading: RoomTrack[];
+}
+
+// One shared room-music state per scene Sound Manager so a track keeps
+// playing across SelectorScene restarts and can crossfade into the next room.
+const roomMusicStates = new WeakMap<Phaser.Sound.BaseSoundManager, RoomMusicState>();
+
+function getRoomMusicState(scene: Phaser.Scene): RoomMusicState {
+  let state = roomMusicStates.get(scene.sound);
+  if (!state) {
+    state = { active: null, fading: [] };
+    roomMusicStates.set(scene.sound, state);
+  }
+  return state;
+}
 
 /** Per-clip trim so the procedural SFX sit together without clipping. */
 const SFX_TRIM: Partial<Record<SfxKey, number>> = {
@@ -56,21 +111,36 @@ export class GameAudio {
   private tensionMix = 0;
   private tensionTarget = 0;
   private lastVolumeKey = '';
+  private readonly roomMusicKey: RoomMusicKey | null;
+  private readonly roomState: RoomMusicState;
+  private readonly levelMusic: LevelMusicTracks;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, options: GameAudioOptions = {}) {
     this.scene = scene;
+    this.roomState = getRoomMusicState(scene);
+    this.roomMusicKey = options.roomMusic ?? null;
+    this.levelMusic = LEVEL_MUSIC_BY_WORLD[options.worldId ?? 'world2'];
     this.muted = this.readMuted();
     scene.sound.setMute(this.muted);
 
     this.onUnlocked = () => {
-      if (!this.destroyed && this.started) {
+      if (this.destroyed) {
+        return;
+      }
+      if (this.started) {
         this.syncMusicPlayback();
       }
+      this.syncRoomPlayback();
     };
     scene.sound.on(Phaser.Sound.Events.UNLOCKED, this.onUnlocked);
 
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
-    this.startMusic();
+    if (this.roomMusicKey) {
+      this.startRoomMusic(this.roomMusicKey);
+    } else {
+      this.fadeOutRoomMusic();
+      this.startMusic();
+    }
   }
 
   get isMuted(): boolean {
@@ -128,13 +198,14 @@ export class GameAudio {
     this.duckTarget = MUSIC_DUCK_FACTOR;
   }
 
-  /** Pauses/resumes both music layers with the pause overlay. */
+  /** Pauses/resumes music with the pause overlay. */
   setPaused(paused: boolean): void {
     if (this.paused === paused) {
       return;
     }
     this.paused = paused;
     this.syncMusicPlayback();
+    this.syncRoomPlayback();
   }
 
   /** Smoothed mix update; call once per frame from GameScene.update. */
@@ -150,6 +221,7 @@ export class GameAudio {
     this.duckMix += (this.duckTarget - this.duckMix) * kDuck;
     const kTension = 1 - Math.exp(-dt * 3.5);
     this.tensionMix += (this.tensionTarget - this.tensionMix) * kTension;
+    this.updateRoomMusic(dt);
     this.applyMusicVolumes();
   }
 
@@ -172,6 +244,9 @@ export class GameAudio {
     }
     this.baseMusic = null;
     this.tensionMusic = null;
+    // Room loops are shared across SelectorScene restarts: do not stop them
+    // here. The next scene either adopts the same track or crossfades it out
+    // (level scenes call fadeOutRoomMusic in their constructor).
   }
 
   private readMuted(): boolean {
@@ -184,16 +259,18 @@ export class GameAudio {
 
   private startMusic(): void {
     const cache = this.scene.cache.audio;
-    if (!cache.exists('music-base') || !cache.exists('music-tension')) {
+    const baseKey = this.levelMusic.base;
+    const tensionKey = this.levelMusic.tension;
+    if (!cache.exists(baseKey) || !cache.exists(tensionKey)) {
       return;
     }
     try {
       // decodeAudio only exists on WebAudioSoundManager, so both loops are WebAudioSound.
-      this.baseMusic = this.scene.sound.add('music-base', {
+      this.baseMusic = this.scene.sound.add(baseKey, {
         loop: true,
         volume: 0,
       }) as Phaser.Sound.WebAudioSound;
-      this.tensionMusic = this.scene.sound.add('music-tension', {
+      this.tensionMusic = this.scene.sound.add(tensionKey, {
         loop: true,
         volume: 0,
       }) as Phaser.Sound.WebAudioSound;
@@ -247,5 +324,124 @@ export class GameAudio {
     this.lastVolumeKey = key;
     this.baseMusic.setVolume(base);
     this.tensionMusic.setVolume(tension);
+  }
+
+  /** Starts a selection-room loop, crossfading from the previous room if needed. */
+  private startRoomMusic(key: RoomMusicKey): void {
+    const state = this.roomState;
+    if (state.active?.key === key) {
+      // Same room after a Selector restart: keep the loop running seamlessly.
+      this.syncRoomPlayback();
+      this.applyRoomVolumes();
+      return;
+    }
+    if (!this.scene.cache.audio.exists(key)) {
+      return;
+    }
+    if (state.active) {
+      state.fading.push(state.active);
+      state.active = null;
+    }
+    try {
+      const sound = this.scene.sound.add(key, {
+        loop: true,
+        volume: 0,
+      }) as Phaser.Sound.WebAudioSound;
+      state.active = { key, sound, mix: 0, appliedVolume: -1 };
+      this.applyRoomVolumes();
+      this.syncRoomPlayback();
+    } catch {
+      state.active = null;
+    }
+  }
+
+  /** Level scenes fade any lingering room loop out while level music starts. */
+  private fadeOutRoomMusic(): void {
+    if (this.roomState.active) {
+      this.roomState.fading.push(this.roomState.active);
+      this.roomState.active = null;
+    }
+  }
+
+  private syncRoomPlayback(): void {
+    if (this.destroyed) {
+      return;
+    }
+    const state = this.roomState;
+    const pausedByState = this.scene.sound.locked || this.paused;
+    // Fading tracks share the pause/lock state too, so a quick pause during
+    // the level-entry fade cannot leave a residue loop playing forever.
+    const tracks = state.active ? [state.active, ...state.fading] : state.fading;
+    for (const track of tracks) {
+      const sound = track.sound;
+      if (pausedByState) {
+        if (sound.isPlaying && !sound.isPaused) {
+          sound.pause();
+        }
+        continue;
+      }
+      if (track !== state.active) {
+        if (sound.isPaused) {
+          sound.resume();
+        }
+        continue;
+      }
+      if (sound.isPlaying) {
+        continue;
+      }
+      if (sound.isPaused) {
+        sound.resume();
+      } else {
+        sound.play();
+      }
+    }
+  }
+
+  private updateRoomMusic(dt: number): void {
+    const state = this.roomState;
+    const step = dt / ROOM_FADE_SECONDS;
+    if (state.active) {
+      state.active.mix = Math.min(1, state.active.mix + step);
+    }
+    for (let i = state.fading.length - 1; i >= 0; i--) {
+      const track = state.fading[i];
+      track.mix = Math.max(0, track.mix - step);
+      if (track.mix <= 0) {
+        this.disposeRoomTrack(track);
+        state.fading.splice(i, 1);
+      }
+    }
+    this.applyRoomVolumes();
+  }
+
+  private applyRoomVolumes(): void {
+    const state = this.roomState;
+    const apply = (track: RoomTrack, volume: number): void => {
+      const clamped = Phaser.Math.Clamp(volume, 0, 1);
+      if (Math.abs(clamped - track.appliedVolume) < 0.001) {
+        return;
+      }
+      track.appliedVolume = clamped;
+      try {
+        track.sound.setVolume(clamped);
+      } catch {
+        // Manager teardown can race with a fade; nothing left to adjust.
+      }
+    };
+    if (state.active) {
+      apply(state.active, ROOM_MUSIC_VOLUME * state.active.mix * this.duckMix);
+    }
+    for (const track of state.fading) {
+      apply(track, ROOM_MUSIC_VOLUME * track.mix);
+    }
+  }
+
+  private disposeRoomTrack(track: RoomTrack): void {
+    try {
+      track.sound.stop();
+      track.sound.destroy();
+    } catch {
+      // Sound manager already torn down.
+    }
   }
 }
